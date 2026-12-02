@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { redact } from '../src/redact.js';
 
-const JWT =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+const JWT = 'eyJhbGciOiJub25lIn0.bm90LWEtand0.fixture-signature';
 
 describe('redact', () => {
   it('masque les clés imbriquées et les tableaux', () => {
