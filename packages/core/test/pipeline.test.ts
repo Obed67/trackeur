@@ -226,4 +226,41 @@ describe('pipeline', () => {
 
     expect(setup).toHaveBeenCalledOnce();
   });
+
+  it('masque après beforeSend sans modifier la saisie', async () => {
+    const data = { path: '/pay', password: 'secret' };
+    const seen: string[] = [];
+    const send = vi.fn();
+    const trackeur = createTrackeur({
+      transport: { name: 'memory', send },
+      plugins: [
+        {
+          name: 'see',
+          beforeSend(event) {
+            if (
+              event.kind === 'request' &&
+              event.data &&
+              'password' in event.data
+            ) {
+              const password = event.data.password;
+              if (typeof password === 'string') {
+                seen.push(password);
+              }
+            }
+            return event;
+          },
+        },
+      ],
+    });
+
+    trackeur.capture({ kind: 'request', data });
+    await trackeur.flush();
+
+    expect(seen).toEqual(['secret']);
+    expect(data.password).toBe('secret');
+    expect(sentEvent({ name: 'memory', send }).data).toMatchObject({
+      path: '/pay',
+      password: '[REDACTED]',
+    });
+  });
 });

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { redact } from './redact.js';
 import type { Config } from './types/config.js';
 import type { TrackeurEvent, TrackeurEventInput } from './types/event.js';
 import type { Plugin, PluginContext } from './types/plugin.js';
@@ -95,7 +96,7 @@ export function createTrackeur(config: Config = {}): Trackeur {
     }
 
     try {
-      await activeTransport.send(current);
+      await activeTransport.send(redact(current, config.redact));
     } catch (error) {
       report(error);
     }
