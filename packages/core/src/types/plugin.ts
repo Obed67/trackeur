@@ -9,4 +9,7 @@ export interface PluginContext {
 export interface Plugin {
   readonly name: string;
   setup?(context: PluginContext): void | Promise<void>;
+  beforeSend?(
+    event: TrackeurEvent,
+  ): TrackeurEvent | null | Promise<TrackeurEvent | null>;
 }
