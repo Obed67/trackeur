@@ -1,1 +1,32 @@
-# trackeur-
+# Trackeur
+
+Monorepo open source (MIT) pour un outil de traçage, d'observabilité et de
+sécurité auto-hébergé. Ce dépôt pose le socle : types, fabrique minimale et
+adaptateurs qui délèguent au cœur. La capture, les alertes et le mode enquête
+ne sont pas encore implémentés.
+
+## Paquets
+
+| Dossier         | Nom npm          | Rôle                                            |
+| --------------- | ---------------- | ----------------------------------------------- |
+| `packages/core` | `trackeur`       | Cœur agnostique, sans framework                 |
+| `packages/node` | `@trackeur/node` | Adaptateur Node.js (`http` natif et Express)    |
+| `packages/next` | `@trackeur/next` | Adaptateur Next.js (`proxy.ts`, route handlers) |
+
+Chaque paquet publie de l'ESM, du CJS et les types via le champ `exports`.
+
+## Prérequis
+
+- Node.js 20 ou plus récent (22, 24 et 26 compris)
+- pnpm 10
+
+## Commandes
+
+```powershell
+pnpm install
+pnpm test
+pnpm build
+pnpm lint
+```
+
+Rien n'est publié sur npm depuis ce dépôt.
