@@ -72,3 +72,10 @@ export type TrackeurEvent =
   | TrackeurErrorEvent
   | TrackeurAuthEvent
   | TrackeurSecurityEvent;
+
+export type TrackeurEventInput =
+  | Omit<TrackeurRequestEvent, 'id' | 'timestamp'>
+  | Omit<TrackeurResponseEvent, 'id' | 'timestamp'>
+  | Omit<TrackeurErrorEvent, 'id' | 'timestamp'>
+  | Omit<TrackeurAuthEvent, 'id' | 'timestamp'>
+  | Omit<TrackeurSecurityEvent, 'id' | 'timestamp'>;
