@@ -1,0 +1,12 @@
+import type { Config } from './config.js';
+import type { TrackeurEvent } from './event.js';
+
+export interface PluginContext {
+  readonly config: Config;
+  emit(event: TrackeurEvent): void | Promise<void>;
+}
+
+export interface Plugin {
+  readonly name: string;
+  setup?(context: PluginContext): void | Promise<void>;
+}

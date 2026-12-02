@@ -1,0 +1,74 @@
+export type TrackeurEventKind =
+  'request' | 'response' | 'error' | 'auth' | 'security';
+
+export type SecuritySeverity = 'low' | 'medium' | 'high' | 'critical';
+
+export interface TrackeurEventBase {
+  readonly id: string;
+  readonly timestamp: string;
+  readonly kind: TrackeurEventKind;
+}
+
+export interface RequestEventData {
+  readonly method?: string;
+  readonly path?: string;
+  readonly ip?: string;
+  readonly country?: string;
+  readonly userAgent?: string;
+  readonly userId?: string;
+}
+
+export interface ResponseEventData {
+  readonly statusCode?: number;
+  readonly durationMs?: number;
+}
+
+export interface ErrorEventData {
+  readonly name?: string;
+  readonly message?: string;
+  readonly stack?: string;
+}
+
+export interface AuthEventData {
+  readonly userId?: string;
+  readonly action?: string;
+  readonly success?: boolean;
+}
+
+export interface SecurityEventData {
+  readonly attackType?: string;
+  readonly severity?: SecuritySeverity;
+  readonly ip?: string;
+}
+
+export interface TrackeurRequestEvent extends TrackeurEventBase {
+  readonly kind: 'request';
+  readonly data?: RequestEventData;
+}
+
+export interface TrackeurResponseEvent extends TrackeurEventBase {
+  readonly kind: 'response';
+  readonly data?: ResponseEventData;
+}
+
+export interface TrackeurErrorEvent extends TrackeurEventBase {
+  readonly kind: 'error';
+  readonly data?: ErrorEventData;
+}
+
+export interface TrackeurAuthEvent extends TrackeurEventBase {
+  readonly kind: 'auth';
+  readonly data?: AuthEventData;
+}
+
+export interface TrackeurSecurityEvent extends TrackeurEventBase {
+  readonly kind: 'security';
+  readonly data?: SecurityEventData;
+}
+
+export type TrackeurEvent =
+  | TrackeurRequestEvent
+  | TrackeurResponseEvent
+  | TrackeurErrorEvent
+  | TrackeurAuthEvent
+  | TrackeurSecurityEvent;
