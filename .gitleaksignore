@@ -1,0 +1,2 @@
+# JWT d'exemple jwt.io, commité dans les tests de masquage. Ce n'est pas un secret.
+9401e7305b6929be0bece02b37b18ae0a4dead3c:packages/core/test/redact.test.ts:jwt:5
