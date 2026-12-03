@@ -1,0 +1,128 @@
+import type { Server } from 'node:http';
+import { trackeurMiddleware } from '@trackeur/node';
+import express, {
+  type NextFunction,
+  type Request,
+  type Response,
+} from 'express';
+import { consoleTransport, createTrackeur, redact } from 'trackeur';
+
+const EXPECTED_PASSWORD = 'secret';
+
+const trackeur = createTrackeur({
+  serviceName: 'example-express',
+  transport: consoleTransport({ format: 'pretty' }),
+});
+
+const app = express();
+app.use(trackeurMiddleware(trackeur, { trustProxy: false }));
+app.use(express.json());
+
+app.get('/', (_req, res) => {
+  res.status(200).json({ ok: true });
+});
+
+app.get('/api/users', (_req, res) => {
+  res.status(200).json({
+    users: [
+      { id: 'usr_ada', name: 'Ada Lovelace' },
+      { id: 'usr_grace', name: 'Grace Hopper' },
+    ],
+  });
+});
+
+app.post('/login', (req, res) => {
+  const { email, password } = credentials(req.body);
+  if (password !== EXPECTED_PASSWORD) {
+    res.status(401).json(
+      redact({
+        email,
+        password,
+        error: 'invalid credentials',
+      }),
+    );
+    return;
+  }
+  res.status(200).json({ ok: true });
+});
+
+app.get('/boom', () => {
+  throw new Error('boom');
+});
+
+app.get('/health', (_req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
+app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+  void next;
+  const error = err instanceof Error ? err : new Error('internal error');
+  trackeur.capture({
+    kind: 'error',
+    data: { name: error.name, message: error.message },
+  });
+  res.status(500).json({ error: error.message });
+});
+
+const port = listenPort();
+const server = app.listen(port, () => {
+  console.log(`http://localhost:${port}`);
+});
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => {
+    shutdown(server).then(
+      () => {
+        process.exit(0);
+      },
+      () => {
+        process.exit(1);
+      },
+    );
+  });
+}
+
+function credentials(body: unknown): { email: string; password: string } {
+  if (typeof body !== 'object' || body === null) {
+    return { email: '', password: '' };
+  }
+  const record = body as Record<string, unknown>;
+  return {
+    email: typeof record.email === 'string' ? record.email : '',
+    password: typeof record.password === 'string' ? record.password : '',
+  };
+}
+
+function listenPort(): number {
+  const raw = process.env.PORT;
+  if (raw === undefined || raw.trim() === '') {
+    return 3000;
+  }
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new Error(`PORT invalide : ${raw}`);
+  }
+  return port;
+}
+
+let stopping = false;
+
+async function shutdown(httpServer: Server): Promise<void> {
+  if (stopping) {
+    return;
+  }
+  stopping = true;
+  await trackeur.shutdown();
+  if (!httpServer.listening) {
+    return;
+  }
+  await new Promise<void>((resolve, reject) => {
+    httpServer.close((error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
+  });
+}
