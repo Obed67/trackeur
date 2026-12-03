@@ -1,7 +1,7 @@
 {
   "name": "@trackeur/next",
   "version": "0.1.0-alpha.0",
-  "description": "Adaptateur Next.js de Trackeur. Délègue au cœur.",
+  "description": "Adaptateur Next.js de Trackeur pour l'App Router.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -31,6 +31,9 @@
   },
   "dependencies": {
     "@trackeur/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "next": ">=15"
   },
   "devDependencies": {
     "@types/node": "catalog:",

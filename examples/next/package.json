@@ -1,0 +1,21 @@
+{
+  "name": "@trackeur/example-next",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Exemple Next.js pour essayer Trackeur en local. Non publié.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "next dev"
+  },
+  "dependencies": {
+    "@trackeur/core": "workspace:*",
+    "@trackeur/next": "workspace:*",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  }
+}

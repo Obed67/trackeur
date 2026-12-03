@@ -7,5 +7,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["@trackeur/example-express"]
+  "ignore": ["@trackeur/example-express", "@trackeur/example-next"]
 }

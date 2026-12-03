@@ -7,11 +7,11 @@ ne sont pas encore implémentés.
 
 ## Paquets
 
-| Dossier         | Nom npm          | Rôle                                            |
-| --------------- | ---------------- | ----------------------------------------------- |
-| `packages/core` | `@trackeur/core` | Cœur agnostique, sans framework                 |
-| `packages/node` | `@trackeur/node` | Adaptateur Node.js (`http` natif et Express)    |
-| `packages/next` | `@trackeur/next` | Adaptateur Next.js (`proxy.ts`, route handlers) |
+| Dossier         | Nom npm          | Rôle                                                             |
+| --------------- | ---------------- | ---------------------------------------------------------------- |
+| `packages/core` | `@trackeur/core` | Cœur agnostique, sans framework                                  |
+| `packages/node` | `@trackeur/node` | Adaptateur Node.js (`http` natif et Express)                     |
+| `packages/next` | `@trackeur/next` | Adaptateur Next.js (`proxy.ts`, route handlers, instrumentation) |
 
 Chaque paquet publie de l'ESM, du CJS et les types via le champ `exports`.
 
