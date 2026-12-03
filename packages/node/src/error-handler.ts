@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { Trackeur } from 'trackeur';
+import type { Trackeur } from '@trackeur/core';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 

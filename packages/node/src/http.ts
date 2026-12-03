@@ -10,7 +10,7 @@ import type {
   ResponseEventData,
   Trackeur,
   TrackeurEventInput,
-} from 'trackeur';
+} from '@trackeur/core';
 
 const DEFAULT_IGNORE_PATHS: readonly (string | RegExp)[] = [
   '/health',

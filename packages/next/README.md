@@ -22,13 +22,13 @@ Préversion `0.1.0-alpha.0`. Il n'y a pas encore de helper pour `proxy.ts` ni po
 Prérequis : Node.js 20 ou plus récent.
 
 ```bash
-npm install @trackeur/next@alpha trackeur@alpha
+npm install @trackeur/next@alpha @trackeur/core@alpha
 ```
 
 ## Utilisation
 
 ```ts
-import { consoleTransport } from 'trackeur';
+import { consoleTransport } from '@trackeur/core';
 import { createNextTrackeur } from '@trackeur/next';
 
 const trackeur = createNextTrackeur({
@@ -75,13 +75,13 @@ await trackeur.shutdown();
 | Option             | Rôle                                                                                                                       |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `serviceName`      | Nom du service                                                                                                             |
-| `transport`        | Destination des événements. `consoleTransport` vient de `trackeur`                                                         |
+| `transport`        | Destination des événements. `consoleTransport` vient de `@trackeur/core`                                                   |
 | `plugins`          | `beforeSend` peut modifier l'événement ou renvoyer `null` pour l'abandonner                                                |
 | `onError`          | Erreurs de plugin ou de transport. Sinon, `console.warn`                                                                   |
 | `redact`           | Clés et texte sensible. `password` et les jetons `Bearer` deviennent `[REDACTED]`                                          |
 | `captureUnhandled` | `false` par défaut. Écoute `uncaughtException` et `unhandledRejection`, flush au plus 2 secondes, puis relance l'exception |
 
-Le détail du pipeline, du transport console et du masquage est dans le README de [`trackeur`](https://github.com/Obed67/trackeur/blob/main/packages/core/README.md).
+Le détail du pipeline, du transport console et du masquage est dans le README de [`@trackeur/core`](https://github.com/Obed67/trackeur/blob/main/packages/core/README.md).
 
 ## Contribution
 

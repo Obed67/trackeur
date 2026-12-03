@@ -1,4 +1,4 @@
-<h1 align="center">trackeur</h1>
+<h1 align="center">@trackeur/core</h1>
 <p align="center">Cœur de Trackeur : capturer des événements, les filtrer, les masquer, puis les envoyer. Aucun framework.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/licence-MIT-green" alt="Licence MIT">
@@ -22,7 +22,7 @@ Préversion `0.1.0-alpha.0`. Le paquet publie l'ESM, le CJS et les types.
 Prérequis : Node.js 20 ou plus récent.
 
 ```bash
-npm install trackeur@alpha
+npm install @trackeur/core@alpha
 ```
 
 ## Utilisation
@@ -30,7 +30,7 @@ npm install trackeur@alpha
 Un transport reçoit les événements. Sans `transport`, `capture` ne fait rien.
 
 ```ts
-import { consoleTransport, createTrackeur } from 'trackeur';
+import { consoleTransport, createTrackeur } from '@trackeur/core';
 
 const trackeur = createTrackeur({
   serviceName: 'api',
@@ -63,7 +63,7 @@ Les couleurs sont coupées hors TTY, ou quand `NO_COLOR` est défini.
 `redact` remplace les clés sensibles (`password`, `token`, `authorization`, `cookie`, etc.) par `[REDACTED]`, ainsi que les jetons `Bearer`, les JWT et les numéros de carte valides au sens de Luhn. Le pipeline l'applique avant l'envoi. On peut aussi l'appeler seul :
 
 ```ts
-import { redact } from 'trackeur';
+import { redact } from '@trackeur/core';
 
 redact({ email: 'ada@example.com', password: 'secret' });
 // { email: 'ada@example.com', password: '[REDACTED]' }
@@ -154,8 +154,8 @@ Le développement se fait dans le monorepo [Trackeur](https://github.com/Obed67/
 
 ```powershell
 pnpm install
-pnpm --filter trackeur test
-pnpm --filter trackeur build
+pnpm --filter @trackeur/core test
+pnpm --filter @trackeur/core build
 ```
 
 Issues et pull requests : <https://github.com/Obed67/trackeur/issues>.

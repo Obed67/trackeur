@@ -53,15 +53,15 @@ importers:
 
   examples/express:
     dependencies:
+      '@trackeur/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@trackeur/node':
         specifier: workspace:*
         version: link:../../packages/node
       express:
         specifier: ^5.1.0
         version: 5.3.0
-      trackeur:
-        specifier: workspace:*
-        version: link:../../packages/core
     devDependencies:
       '@types/express':
         specifier: ^5.0.6
@@ -90,7 +90,7 @@ importers:
 
   packages/next:
     dependencies:
-      trackeur:
+      '@trackeur/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:
@@ -109,7 +109,7 @@ importers:
 
   packages/node:
     dependencies:
-      trackeur:
+      '@trackeur/core':
         specifier: workspace:*
         version: link:../core
     devDependencies:

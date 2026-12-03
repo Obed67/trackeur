@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTrackeur, type Config } from 'trackeur';
+import { createTrackeur, type Config } from '@trackeur/core';
 import { createNextTrackeur } from '../src/index.js';
 
-vi.mock('trackeur', () => ({
+vi.mock('@trackeur/core', () => ({
   createTrackeur: vi.fn((config: Config = {}) => ({ config })),
 }));
 

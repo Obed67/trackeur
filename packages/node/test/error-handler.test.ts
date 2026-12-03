@@ -1,5 +1,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { createTrackeur, type Trackeur, type TrackeurEvent } from 'trackeur';
+import {
+  createTrackeur,
+  type Trackeur,
+  type TrackeurEvent,
+} from '@trackeur/core';
 import { describe, expect, it, vi } from 'vitest';
 import { trackeurErrorHandler } from '../src/index.js';
 
