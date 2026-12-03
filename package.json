@@ -14,7 +14,8 @@
     "lint:prettier": "prettier --check .",
     "format": "prettier --write .",
     "typecheck": "turbo run typecheck",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "release": "pnpm build && changeset publish"
   },
   "devDependencies": {
     "@changesets/cli": "^2.31.1",
