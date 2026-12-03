@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import { trackeurMiddleware } from '@trackeur/node';
+import { trackeurErrorHandler, trackeurMiddleware } from '@trackeur/node';
 import express, {
   type NextFunction,
   type Request,
@@ -54,13 +54,10 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok' });
 });
 
+app.use(trackeurErrorHandler(trackeur));
 app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
   void next;
   const error = err instanceof Error ? err : new Error('internal error');
-  trackeur.capture({
-    kind: 'error',
-    data: { name: error.name, message: error.message },
-  });
   res.status(500).json({ error: error.message });
 });
 

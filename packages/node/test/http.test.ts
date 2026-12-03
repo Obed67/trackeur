@@ -452,6 +452,9 @@ describe('trackeurMiddleware', () => {
       capture() {
         throw new Error('capture failed');
       },
+      captureError() {
+        throw new Error('capture failed');
+      },
       flush: () => broken.flush(),
       shutdown: () => broken.shutdown(),
     };

@@ -29,4 +29,4 @@ Dans un autre terminal :
 (Invoke-WebRequest http://localhost:3000/health).Content
 ```
 
-`POST /login` renvoie 401 si le mot de passe n'est pas `secret`. Le corps passe par `redact` : `password` devient `[REDACTED]`. `GET /health` répond 200 et n'apparaît pas dans la console. `GET /boom` renvoie 500.
+`POST /login` renvoie 401 si le mot de passe n'est pas `secret`. Le corps passe par `redact` : `password` devient `[REDACTED]`. `GET /health` répond 200 et n'apparaît pas dans la console. `GET /boom` lève une erreur : `trackeurErrorHandler` la capture, puis la réponse est 500.

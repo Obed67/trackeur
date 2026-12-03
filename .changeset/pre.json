@@ -1,0 +1,16 @@
+{
+  "mode": "pre",
+  "tag": "alpha",
+  "initialVersions": {
+    "@trackeur/example-express": "0.0.0",
+    "trackeur": "0.0.0",
+    "@trackeur/next": "0.0.0",
+    "@trackeur/node": "0.0.0"
+  },
+  "changesets": [
+    "capture-error",
+    "console-transport",
+    "heavy-pugs-cross",
+    "node-http-middleware"
+  ]
+}
