@@ -16,17 +16,32 @@ export interface RequestEventData {
   readonly country?: string;
   readonly userAgent?: string;
   readonly userId?: string;
+  readonly requestId?: string;
 }
 
 export interface ResponseEventData {
+  readonly method?: string;
+  readonly path?: string;
   readonly statusCode?: number;
   readonly durationMs?: number;
+  readonly requestId?: string;
+  readonly aborted?: boolean;
+}
+
+export interface ErrorCaptureContext {
+  readonly requestId?: string;
+  readonly userId?: string;
+  readonly tags?: readonly string[];
 }
 
 export interface ErrorEventData {
   readonly name?: string;
   readonly message?: string;
   readonly stack?: string;
+  readonly cause?: string;
+  readonly requestId?: string;
+  readonly userId?: string;
+  readonly tags?: readonly string[];
 }
 
 export interface AuthEventData {

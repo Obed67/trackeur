@@ -1,0 +1,25 @@
+{
+  "name": "@trackeur/example-express",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Exemple Express pour essayer Trackeur en local. Non publié.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@trackeur/node": "workspace:*",
+    "express": "^5.1.0",
+    "trackeur": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "catalog:",
+    "tsx": "^4.20.6"
+  }
+}

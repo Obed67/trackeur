@@ -10,4 +10,5 @@ export interface Config {
   readonly plugins?: readonly Plugin[];
   readonly onError?: TrackeurErrorHandler;
   readonly redact?: RedactOptions;
+  readonly captureUnhandled?: boolean;
 }
