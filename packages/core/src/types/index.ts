@@ -1,5 +1,9 @@
 export type {
   AuthEventData,
+  ClientDevice,
+  ClientGeo,
+  ClientInfo,
+  DeviceType,
   ErrorCaptureContext,
   ErrorEventData,
   RequestEventData,
@@ -16,7 +20,7 @@ export type {
   TrackeurResponseEvent,
   TrackeurSecurityEvent,
 } from './event.js';
-export type { Config, TrackeurErrorHandler } from './config.js';
+export type { Config, EnrichOptions, TrackeurErrorHandler } from './config.js';
 export type { RedactOptions } from './redact.js';
 export type { Plugin, PluginContext } from './plugin.js';
 export type { Transport } from './transport.js';

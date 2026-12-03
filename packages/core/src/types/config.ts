@@ -4,6 +4,11 @@ import type { Transport } from './transport.js';
 
 export type TrackeurErrorHandler = (error: unknown) => void;
 
+export interface EnrichOptions {
+  readonly enabled?: boolean;
+  readonly anonymizeIp?: boolean;
+}
+
 export interface Config {
   readonly serviceName?: string;
   readonly transport?: Transport;
@@ -11,4 +16,5 @@ export interface Config {
   readonly onError?: TrackeurErrorHandler;
   readonly redact?: RedactOptions;
   readonly captureUnhandled?: boolean;
+  readonly enrich?: EnrichOptions;
 }

@@ -168,6 +168,29 @@ describe('consoleTransport', () => {
     expect(lines.error).toEqual([]);
   });
 
+  it('affiche l’appareil sur une requête', () => {
+    const { output, lines } = capture();
+    const event = request();
+    if (event.kind !== 'request') {
+      throw new Error('expected a request');
+    }
+
+    consoleTransport({ output }).send({
+      ...event,
+      data: {
+        ...event.data,
+        client: {
+          isBot: false,
+          device: { type: 'mobile', os: 'Android', browser: 'Chrome' },
+        },
+      },
+    });
+
+    expect(lines.log).toEqual([
+      `${TIME} request GET /api/users mobile Android Chrome`,
+    ]);
+  });
+
   it('affiche une réponse en pretty', () => {
     const { output, lines } = capture();
 

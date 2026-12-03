@@ -4,6 +4,7 @@ import {
   normalizeError,
   withErrorContext,
 } from './error.js';
+import { enrichPlugin } from './enrich.js';
 import { redact } from './redact.js';
 import type { Config } from './types/config.js';
 import type {
@@ -26,7 +27,7 @@ export interface Trackeur {
 
 export function createTrackeur(config: Config = {}): Trackeur {
   const transport = config.transport;
-  const plugins = config.plugins ?? [];
+  const plugins = resolvePlugins(config);
   const pending = new Set<Promise<void>>();
   const duplicateError = createErrorDeduper();
   let closed = false;
@@ -206,6 +207,20 @@ export function createTrackeur(config: Config = {}): Trackeur {
   }
 
   return { config, capture, captureError, flush, shutdown };
+}
+
+function resolvePlugins(config: Config): readonly Plugin[] {
+  const custom = config.plugins ?? [];
+  if (config.enrich?.enabled === false) {
+    return custom;
+  }
+
+  return [
+    ...custom,
+    enrichPlugin({
+      ...(config.enrich?.anonymizeIp === true ? { anonymizeIp: true } : {}),
+    }),
+  ];
 }
 
 function stamp(input: TrackeurEventInput): TrackeurEvent {

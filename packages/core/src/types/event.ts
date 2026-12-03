@@ -9,6 +9,33 @@ export interface TrackeurEventBase {
   readonly kind: TrackeurEventKind;
 }
 
+export type DeviceType = 'desktop' | 'mobile' | 'tablet' | 'bot' | 'unknown';
+
+export interface ClientDevice {
+  readonly type: DeviceType;
+  readonly os?: string;
+  readonly osVersion?: string;
+  readonly browser?: string;
+  readonly browserVersion?: string;
+}
+
+/** Réservé à une base GeoLite2. Le plugin d'enrichissement ne le remplit pas. */
+export interface ClientGeo {
+  readonly country?: string;
+  readonly countryCode?: string;
+  readonly city?: string;
+  readonly asn?: number;
+}
+
+export interface ClientInfo {
+  readonly ipVersion?: 4 | 6;
+  readonly isPrivate?: boolean;
+  readonly ipAnonymized?: string;
+  readonly device: ClientDevice;
+  readonly isBot: boolean;
+  readonly geo?: ClientGeo;
+}
+
 export interface RequestEventData {
   readonly method?: string;
   readonly path?: string;
@@ -17,6 +44,7 @@ export interface RequestEventData {
   readonly userAgent?: string;
   readonly userId?: string;
   readonly requestId?: string;
+  readonly client?: ClientInfo;
 }
 
 export interface ResponseEventData {

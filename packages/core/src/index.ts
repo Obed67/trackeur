@@ -1,4 +1,7 @@
+export { classifyIp, type IpClassification } from './classify-ip.js';
 export { createTrackeur, type Trackeur } from './create-trackeur.js';
+export { enrichPlugin } from './enrich.js';
+export { parseUserAgent, type ParsedUserAgent } from './parse-user-agent.js';
 export {
   consoleTransport,
   type ConsoleFormat,
@@ -13,7 +16,12 @@ export {
 } from './redact.js';
 export type {
   AuthEventData,
+  ClientDevice,
+  ClientGeo,
+  ClientInfo,
   Config,
+  DeviceType,
+  EnrichOptions,
   ErrorCaptureContext,
   ErrorEventData,
   Plugin,

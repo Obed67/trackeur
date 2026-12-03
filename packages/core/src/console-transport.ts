@@ -1,4 +1,8 @@
-import type { SecuritySeverity, TrackeurEvent } from './types/event.js';
+import type {
+  ClientInfo,
+  SecuritySeverity,
+  TrackeurEvent,
+} from './types/event.js';
 import type { Transport } from './types/transport.js';
 
 export type ConsoleFormat = 'pretty' | 'json';
@@ -144,7 +148,11 @@ function kindColor(event: TrackeurEvent): string {
 function formatDetails(event: TrackeurEvent): string {
   switch (event.kind) {
     case 'request':
-      return join(clean(event.data?.method), clean(event.data?.path));
+      return join(
+        clean(event.data?.method),
+        clean(event.data?.path),
+        formatDevice(event.data?.client),
+      );
     case 'response':
       return join(
         clean(event.data?.method),
@@ -171,6 +179,20 @@ function formatDetails(event: TrackeurEvent): string {
         clean(event.data?.ip),
       );
   }
+}
+
+function formatDevice(client: ClientInfo | undefined): string | undefined {
+  if (client === undefined) {
+    return undefined;
+  }
+  const type =
+    client.device.type === 'unknown' ? undefined : client.device.type;
+  const summary = join(
+    type,
+    clean(client.device.os),
+    clean(client.device.browser),
+  );
+  return summary === '' ? undefined : summary;
 }
 
 function formatError(

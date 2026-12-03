@@ -48,10 +48,11 @@ await trackeur.shutdown();
 
 Chaque événement reçoit un `id` (UUID) et un `timestamp` ISO. L'ordre du pipeline est : plugins `beforeSend`, masquage, puis `transport.send`.
 
-Sortie pretty, sur une ligne :
+Sortie pretty, sur une ligne. Si l'événement porte un appareil, il est ajouté à la fin :
 
 ```text
 14:23:32 request GET /users
+14:23:32 request GET /users mobile Android Chrome
 ```
 
 Les couleurs sont coupées hors TTY, ou quand `NO_COLOR` est défini.
@@ -80,6 +81,21 @@ trackeur.captureError(new Error('boom'), {
   tags: ['api'],
 });
 ```
+
+### IP et appareil
+
+`enrich` est actif sans configuration. Sur un événement `request` qui a une `ip` ou un `userAgent`, il ajoute `client` : version d'IP, adresse privée, appareil (`desktop`, `mobile`, `tablet`, `bot`, `unknown`), système, navigateur et `isBot`. L'IP d'origine reste en clair. `anonymizeIp` met le dernier octet IPv4 à 0, ou tronque l'IPv6 en /48, dans `client.ipAnonymized`. `client.geo` (`country`, `countryCode`, `city`, `asn`) est prévu pour GeoLite2 et reste vide.
+
+`::ffff:203.0.113.8` est lu comme l'IPv4 `203.0.113.8`. Les plages privées couvrent RFC 1918, loopback, link-local et le CGNAT `100.64.0.0/10`, plus `fc00::/7` et `fe80::/10`.
+
+```ts
+const trackeur = createTrackeur({
+  transport: consoleTransport({ format: 'pretty' }),
+  enrich: { anonymizeIp: true },
+});
+```
+
+`enrich: { enabled: false }` retire le plugin.
 
 ### Plugin
 
@@ -121,10 +137,11 @@ const trackeur = createTrackeur({
 | ------------------ | ----------------------------------------------------------------------- |
 | `serviceName`      | Nom du service, conservé dans la config                                 |
 | `transport`        | Destination. `send(event)` peut être synchrone ou renvoyer une promesse |
-| `plugins`          | `setup`, puis `beforeSend` dans l'ordre du tableau                      |
+| `plugins`          | `setup`, puis `beforeSend` dans l'ordre du tableau, avant `enrich`      |
 | `onError`          | Reçoit les erreurs de plugin ou de transport. Sinon, `console.warn`     |
 | `redact`           | `enabled`, `keys` ajoutées aux clés par défaut, `replacement`           |
 | `captureUnhandled` | `false` par défaut                                                      |
+| `enrich`           | `enabled` vrai par défaut. `anonymizeIp` faux. Ajoute `client`          |
 
 `consoleTransport` :
 
