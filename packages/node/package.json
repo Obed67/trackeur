@@ -1,6 +1,6 @@
 {
   "name": "@trackeur/node",
-  "version": "0.0.0",
+  "version": "0.1.0-alpha.0",
   "description": "Adaptateur Node.js de Trackeur. Délègue au cœur.",
   "license": "MIT",
   "type": "module",
