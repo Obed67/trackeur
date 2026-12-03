@@ -16,6 +16,7 @@ export interface RequestEventData {
   readonly country?: string;
   readonly userAgent?: string;
   readonly userId?: string;
+  readonly requestId?: string;
 }
 
 export interface ResponseEventData {
@@ -23,6 +24,8 @@ export interface ResponseEventData {
   readonly path?: string;
   readonly statusCode?: number;
   readonly durationMs?: number;
+  readonly requestId?: string;
+  readonly aborted?: boolean;
 }
 
 export interface ErrorEventData {
