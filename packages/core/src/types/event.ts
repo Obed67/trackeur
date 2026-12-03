@@ -19,6 +19,8 @@ export interface RequestEventData {
 }
 
 export interface ResponseEventData {
+  readonly method?: string;
+  readonly path?: string;
   readonly statusCode?: number;
   readonly durationMs?: number;
 }
