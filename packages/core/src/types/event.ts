@@ -28,10 +28,20 @@ export interface ResponseEventData {
   readonly aborted?: boolean;
 }
 
+export interface ErrorCaptureContext {
+  readonly requestId?: string;
+  readonly userId?: string;
+  readonly tags?: readonly string[];
+}
+
 export interface ErrorEventData {
   readonly name?: string;
   readonly message?: string;
   readonly stack?: string;
+  readonly cause?: string;
+  readonly requestId?: string;
+  readonly userId?: string;
+  readonly tags?: readonly string[];
 }
 
 export interface AuthEventData {

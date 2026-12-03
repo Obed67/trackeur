@@ -1,0 +1,32 @@
+# Exemple Express
+
+Application privée pour essayer Trackeur en local. Elle n'est pas publiée.
+
+## Lancer
+
+Depuis la racine du dépôt :
+
+```powershell
+pnpm --filter @trackeur/example-express dev
+```
+
+Le port par défaut est 3000. Pour en changer :
+
+```powershell
+$env:PORT = 4000
+pnpm --filter @trackeur/example-express start
+```
+
+## Routes
+
+Dans un autre terminal :
+
+```powershell
+(Invoke-WebRequest http://localhost:3000/).Content
+(Invoke-WebRequest http://localhost:3000/api/users).Content
+(Invoke-WebRequest http://localhost:3000/login -Method POST -ContentType 'application/json' -Body '{"email":"ada@example.com","password":"wrong"}' -SkipHttpErrorCheck).Content
+(Invoke-WebRequest http://localhost:3000/boom -SkipHttpErrorCheck).Content
+(Invoke-WebRequest http://localhost:3000/health).Content
+```
+
+`POST /login` renvoie 401 si le mot de passe n'est pas `secret`. Le corps passe par `redact` : `password` devient `[REDACTED]`. `GET /health` répond 200 et n'apparaît pas dans la console. `GET /boom` lève une erreur : `trackeurErrorHandler` la capture, puis la réponse est 500.

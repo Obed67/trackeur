@@ -14,6 +14,7 @@ export {
 export type {
   AuthEventData,
   Config,
+  ErrorCaptureContext,
   ErrorEventData,
   Plugin,
   PluginContext,

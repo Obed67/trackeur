@@ -1,13 +1,25 @@
 import { randomUUID } from 'node:crypto';
+import {
+  createErrorDeduper,
+  normalizeError,
+  withErrorContext,
+} from './error.js';
 import { redact } from './redact.js';
 import type { Config } from './types/config.js';
-import type { TrackeurEvent, TrackeurEventInput } from './types/event.js';
+import type {
+  ErrorCaptureContext,
+  TrackeurEvent,
+  TrackeurEventInput,
+} from './types/event.js';
 import type { Plugin, PluginContext } from './types/plugin.js';
 import type { Transport } from './types/transport.js';
+
+const UNHANDLED_FLUSH_TIMEOUT_MS = 2000;
 
 export interface Trackeur {
   readonly config: Config;
   capture(input: TrackeurEventInput): void;
+  captureError(error: unknown, context?: ErrorCaptureContext): void;
   flush(): Promise<void>;
   shutdown(): Promise<void>;
 }
@@ -16,7 +28,9 @@ export function createTrackeur(config: Config = {}): Trackeur {
   const transport = config.transport;
   const plugins = config.plugins ?? [];
   const pending = new Set<Promise<void>>();
+  const duplicateError = createErrorDeduper();
   let closed = false;
+  let crashing = false;
 
   const context: PluginContext = {
     config,
@@ -110,18 +124,88 @@ export function createTrackeur(config: Config = {}): Trackeur {
     deliver(stamp(input));
   }
 
+  function captureError(error: unknown, context?: ErrorCaptureContext): void {
+    if (closed || !transport) {
+      return;
+    }
+
+    let data = normalizeError(error);
+    if (duplicateError(data)) {
+      return;
+    }
+    data = withErrorContext(data, context);
+    capture({ kind: 'error', data });
+  }
+
   async function flush(): Promise<void> {
     while (pending.size > 0) {
       await Promise.allSettled([...pending]);
     }
   }
 
+  function flushWithin(timeoutMs: number): Promise<void> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        resolve();
+      }, timeoutMs);
+      flush().then(
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        () => {
+          clearTimeout(timer);
+          resolve();
+        },
+      );
+    });
+  }
+
+  function onUncaught(error: Error): void {
+    void handleFatal(error);
+  }
+
+  function onRejection(reason: unknown): void {
+    void handleFatal(reason);
+  }
+
+  function detachFatalHandlers(): void {
+    process.removeListener('uncaughtException', onUncaught);
+    process.removeListener('unhandledRejection', onRejection);
+  }
+
+  async function handleFatal(error: unknown): Promise<void> {
+    if (closed || crashing) {
+      return;
+    }
+    crashing = true;
+    captureError(error);
+    await flushWithin(UNHANDLED_FLUSH_TIMEOUT_MS);
+    if (closed) {
+      return;
+    }
+    detachFatalHandlers();
+    const failure =
+      error instanceof Error
+        ? error
+        : new Error(normalizeError(error).message ?? 'Error');
+    setImmediate(() => {
+      throw failure;
+    });
+  }
+
   function shutdown(): Promise<void> {
     closed = true;
+    detachFatalHandlers();
     return flush();
   }
 
-  return { config, capture, flush, shutdown };
+  if (config.captureUnhandled) {
+    process.on('uncaughtException', onUncaught);
+    process.on('unhandledRejection', onRejection);
+  }
+
+  return { config, capture, captureError, flush, shutdown };
 }
 
 function stamp(input: TrackeurEventInput): TrackeurEvent {
