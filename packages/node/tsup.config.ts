@@ -13,5 +13,5 @@ export default defineConfig({
   splitting: false,
   target: 'es2022',
   outDir: 'dist',
-  external: ['trackeur'],
+  external: ['@trackeur/core'],
 });

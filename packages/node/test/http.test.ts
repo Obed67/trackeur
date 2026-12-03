@@ -5,7 +5,11 @@ import {
   type ServerResponse,
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { createTrackeur, type Trackeur, type TrackeurEvent } from 'trackeur';
+import {
+  createTrackeur,
+  type Trackeur,
+  type TrackeurEvent,
+} from '@trackeur/core';
 import { describe, expect, it } from 'vitest';
 import {
   trackeurMiddleware,

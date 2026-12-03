@@ -1,5 +1,5 @@
 <h1 align="center">@trackeur/node</h1>
-<p align="center">Adaptateur Node.js de Trackeur pour le HTTP natif et Express. La logique reste dans <code>trackeur</code>.</p>
+<p align="center">Adaptateur Node.js de Trackeur pour le HTTP natif et Express. La logique reste dans <code>@trackeur/core</code>.</p>
 <p align="center">
   <img src="https://img.shields.io/badge/licence-MIT-green" alt="Licence MIT">
   <img src="https://img.shields.io/badge/node-%3E%3D20-339933" alt="Node.js 20 ou plus">
@@ -22,7 +22,7 @@ Préversion `0.1.0-alpha.0`. Express n'est pas une dépendance : le middleware `
 Prérequis : Node.js 20 ou plus récent.
 
 ```bash
-npm install @trackeur/node@alpha trackeur@alpha
+npm install @trackeur/node@alpha @trackeur/core@alpha
 ```
 
 Express, si l'application l'utilise déjà :
@@ -36,7 +36,7 @@ npm install express
 `createNodeTrackeur` appelle `createTrackeur`. Le middleware capture la requête à l'entrée et la réponse sur `finish` ou `close`, sans attendre le transport et sans faire échouer la réponse.
 
 ```ts
-import { consoleTransport } from 'trackeur';
+import { consoleTransport } from '@trackeur/core';
 import { createNodeTrackeur, trackeurMiddleware } from '@trackeur/node';
 import express from 'express';
 
@@ -65,7 +65,7 @@ app.get('/', (_req, res) => {
 
 ```ts
 import { createServer } from 'node:http';
-import { consoleTransport } from 'trackeur';
+import { consoleTransport } from '@trackeur/core';
 import { createNodeTrackeur, wrapHandler } from '@trackeur/node';
 
 const trackeur = createNodeTrackeur({
@@ -126,7 +126,7 @@ Options de `trackeurMiddleware` et de `wrapHandler`. Toutes sont optionnelles.
 | `trustProxy`   | `false`                       | Lit les en-têtes de proxy décrits plus haut                                                            |
 | `getUserId`    | absent                        | `(req) => string \| undefined`, ajouté à l'événement `request`                                         |
 
-La configuration du cœur (`transport`, `plugins`, `redact`, `captureUnhandled`, `onError`) se passe à `createNodeTrackeur`. Elle est décrite dans le README de [`trackeur`](https://github.com/Obed67/trackeur/blob/main/packages/core/README.md).
+La configuration du cœur (`transport`, `plugins`, `redact`, `captureUnhandled`, `onError`) se passe à `createNodeTrackeur`. Elle est décrite dans le README de [`@trackeur/core`](https://github.com/Obed67/trackeur/blob/main/packages/core/README.md).
 
 À l'arrêt du processus :
 

@@ -7,7 +7,7 @@ const packageRoot = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   resolve: {
     alias: {
-      trackeur: path.resolve(packageRoot, '../core/src/index.ts'),
+      '@trackeur/core': path.resolve(packageRoot, '../core/src/index.ts'),
     },
   },
   test: {

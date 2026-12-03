@@ -9,7 +9,7 @@ ne sont pas encore implémentés.
 
 | Dossier         | Nom npm          | Rôle                                            |
 | --------------- | ---------------- | ----------------------------------------------- |
-| `packages/core` | `trackeur`       | Cœur agnostique, sans framework                 |
+| `packages/core` | `@trackeur/core` | Cœur agnostique, sans framework                 |
 | `packages/node` | `@trackeur/node` | Adaptateur Node.js (`http` natif et Express)    |
 | `packages/next` | `@trackeur/next` | Adaptateur Next.js (`proxy.ts`, route handlers) |
 

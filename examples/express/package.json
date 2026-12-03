@@ -13,9 +13,9 @@
     "start": "tsx src/server.ts"
   },
   "dependencies": {
+    "@trackeur/core": "workspace:*",
     "@trackeur/node": "workspace:*",
-    "express": "^5.1.0",
-    "trackeur": "workspace:*"
+    "express": "^5.1.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",

@@ -30,7 +30,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "trackeur": "workspace:*"
+    "@trackeur/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

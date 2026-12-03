@@ -1,4 +1,4 @@
-import { createTrackeur, type Config, type Trackeur } from 'trackeur';
+import { createTrackeur, type Config, type Trackeur } from '@trackeur/core';
 
 export type { Config, Trackeur };
 

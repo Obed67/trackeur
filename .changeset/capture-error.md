@@ -1,5 +1,5 @@
 ---
-'trackeur': minor
+'@trackeur/core': minor
 '@trackeur/node': minor
 ---
 

@@ -5,7 +5,7 @@ import express, {
   type Request,
   type Response,
 } from 'express';
-import { consoleTransport, createTrackeur, redact } from 'trackeur';
+import { consoleTransport, createTrackeur, redact } from '@trackeur/core';
 
 const EXPECTED_PASSWORD = 'secret';
 

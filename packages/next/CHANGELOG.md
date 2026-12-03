@@ -12,4 +12,4 @@
 - Updated dependencies [c43169a]
 - Updated dependencies
 - Updated dependencies [10a7de7]
-  - trackeur@0.1.0-alpha.0
+  - @trackeur/core@0.1.0-alpha.0
