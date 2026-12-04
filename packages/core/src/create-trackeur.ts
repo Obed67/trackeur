@@ -6,12 +6,16 @@ import {
 } from './error.js';
 import { enrichPlugin } from './enrich.js';
 import { redact } from './redact.js';
+import { createGlobalScopeStorage, createScope } from './scope.js';
 import type { Config } from './types/config.js';
 import type {
   ErrorCaptureContext,
   TrackeurEvent,
   TrackeurEventInput,
+  TrackeurUser,
 } from './types/event.js';
+import type { TrackeurScope } from './types/scope.js';
+import { prepareUser } from './user-policy.js';
 import type { Plugin, PluginContext } from './types/plugin.js';
 import type { Transport } from './types/transport.js';
 
@@ -21,6 +25,9 @@ export interface Trackeur {
   readonly config: Config;
   capture(input: TrackeurEventInput): void;
   captureError(error: unknown, context?: ErrorCaptureContext): void;
+  setUser(user: TrackeurUser | null): void;
+  withScope<T>(fn: () => T): T;
+  runWithScope<T>(fn: () => T): T;
   flush(): Promise<void>;
   shutdown(): Promise<void>;
 }
@@ -29,7 +36,10 @@ export function createTrackeur(config: Config = {}): Trackeur {
   const transport = config.transport;
   const plugins = resolvePlugins(config);
   const pending = new Set<Promise<void>>();
+  let chain: Promise<void> = Promise.resolve();
   const duplicateError = createErrorDeduper();
+  const storage = config.scopeStorage ?? createGlobalScopeStorage();
+  const rootScope = createScope();
   let closed = false;
   let crashing = false;
 
@@ -84,14 +94,20 @@ export function createTrackeur(config: Config = {}): Trackeur {
       return;
     }
 
-    track(dispatch(event, transport));
+    const activeTransport = transport;
+    const task = chain.then(() => dispatch(event, activeTransport));
+    chain = task.then(
+      () => undefined,
+      () => undefined,
+    );
+    track(task);
   }
 
   async function dispatch(
     event: TrackeurEvent,
     activeTransport: Transport,
   ): Promise<void> {
-    let current = event;
+    let current = await applyUserPolicy(event);
 
     for (const plugin of plugins) {
       if (!plugin.beforeSend) {
@@ -122,10 +138,21 @@ export function createTrackeur(config: Config = {}): Trackeur {
       return;
     }
 
-    deliver(stamp(input));
+    deliver(stamp(input, scopedUser()));
   }
 
-  function captureError(error: unknown, context?: ErrorCaptureContext): void {
+  function setUser(user: TrackeurUser | null): void {
+    activeScope().setUser(user);
+  }
+
+  function runWithScope<T>(fn: () => T): T {
+    return storage.run(createScope(), fn);
+  }
+
+  function captureError(
+    error: unknown,
+    errorContext?: ErrorCaptureContext,
+  ): void {
     if (closed || !transport) {
       return;
     }
@@ -134,8 +161,13 @@ export function createTrackeur(config: Config = {}): Trackeur {
     if (duplicateError(data)) {
       return;
     }
-    data = withErrorContext(data, context);
-    capture({ kind: 'error', data });
+    data = withErrorContext(data, errorContext);
+    const explicit = errorContext?.user;
+    capture({
+      kind: 'error',
+      data,
+      ...(explicit !== undefined ? { user: explicit } : {}),
+    });
   }
 
   async function flush(): Promise<void> {
@@ -206,7 +238,33 @@ export function createTrackeur(config: Config = {}): Trackeur {
     process.on('unhandledRejection', onRejection);
   }
 
-  return { config, capture, captureError, flush, shutdown };
+  function activeScope(): TrackeurScope {
+    return storage.getStore() ?? rootScope;
+  }
+
+  function scopedUser(): TrackeurUser | null {
+    const user = activeScope().getUser();
+    return user === null ? null : { ...user };
+  }
+
+  async function applyUserPolicy(event: TrackeurEvent): Promise<TrackeurEvent> {
+    if (event.user == null) {
+      return omitUser(event);
+    }
+
+    return { ...event, user: await prepareUser(event.user, config.user) };
+  }
+
+  return {
+    config,
+    capture,
+    captureError,
+    setUser,
+    withScope: runWithScope,
+    runWithScope,
+    flush,
+    shutdown,
+  };
 }
 
 function resolvePlugins(config: Config): readonly Plugin[] {
@@ -226,20 +284,40 @@ function resolvePlugins(config: Config): readonly Plugin[] {
   ];
 }
 
-function stamp(input: TrackeurEventInput): TrackeurEvent {
+function stamp(
+  input: TrackeurEventInput,
+  scoped: TrackeurUser | null,
+): TrackeurEvent {
   const id = randomUUID();
   const timestamp = new Date().toISOString();
-
-  switch (input.kind) {
-    case 'request':
-      return { ...input, id, timestamp };
-    case 'response':
-      return { ...input, id, timestamp };
-    case 'error':
-      return { ...input, id, timestamp };
-    case 'auth':
-      return { ...input, id, timestamp };
-    case 'security':
-      return { ...input, id, timestamp };
+  const chosen = input.user === undefined ? scoped : input.user;
+  const event = { ...input, id, timestamp };
+  if (chosen === null || chosen === undefined) {
+    return omitUser(event);
   }
+  return { ...event, user: { ...chosen } };
+}
+
+function omitUser(event: TrackeurEvent): TrackeurEvent {
+  if (event.user === undefined) {
+    return event;
+  }
+  switch (event.kind) {
+    case 'request':
+      return strip(event);
+    case 'response':
+      return strip(event);
+    case 'error':
+      return strip(event);
+    case 'auth':
+      return strip(event);
+    case 'security':
+      return strip(event);
+  }
+}
+
+function strip<T extends TrackeurEvent>(event: T): T {
+  const { user, ...rest } = event;
+  void user;
+  return rest as T;
 }

@@ -14,6 +14,7 @@ Préversion `0.1.0-alpha.0`. L'adaptateur vise Next.js 15 et 16. Il n'importe ri
 - [Installation](#installation)
 - [Utilisation](#utilisation)
 - [Exemples](#exemples)
+- [Identifier les utilisateurs](#identifier-les-utilisateurs)
 - [Configuration](#configuration)
 - [Contribution](#contribution)
 - [Licence](#licence)
@@ -96,15 +97,38 @@ L'erreur est normalisée par le cœur. Le `requestId` est lu dans les en-têtes 
 
 L'application privée du dépôt est dans [`examples/next`](https://github.com/Obed67/trackeur/blob/main/examples/next). Elle expose une route API, une route qui lève, et `proxy.ts`.
 
+## Identifier les utilisateurs
+
+`getUser` existe sur `withTrackeur` et sur `trackeurProxy`. Il peut renvoyer une promesse. S'il lève, la requête continue et l'erreur passe par `onError`.
+
+`identify(request, user)` met à jour l'utilisateur pour la réponse, l'erreur de la route, et `onRequestError` quand le `x-request-id` est le même. `identify(request, null)` retire l'utilisateur de ces événements.
+
+```ts
+export const GET = withTrackeur(
+  async (request) => {
+    identify(request, { id: 'ada', email: 'ada@example.com', role: 'member' });
+    return Response.json({ ok: true });
+  },
+  trackeur,
+  {
+    getUser: (request) => {
+      const id = request.headers.get('x-user-id');
+      return id === null ? null : { id, email: `${id}@example.com` };
+    },
+  },
+);
+```
+
 ## Configuration
 
 Options de `withTrackeur` et de `trackeurProxy`. Toutes sont optionnelles.
 
-| Option         | Défaut                                  | Rôle                                                                                                               |
-| -------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `ignorePaths`  | `['/_next', '/favicon.ico', '/health']` | Chaîne (chemin exact ou préfixe de segment) ou `RegExp`. Remplace la liste par défaut. La query n'est pas comparée |
-| `captureQuery` | `false`                                 | Garde la query string dans `path`                                                                                  |
-| `getUserId`    | absent                                  | `(request) => string \| undefined`, ajouté à l'événement `request`                                                 |
+| Option         | Défaut                                  | Rôle                                                                                                                 |
+| -------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `ignorePaths`  | `['/_next', '/favicon.ico', '/health']` | Chaîne (chemin exact ou préfixe de segment) ou `RegExp`. Remplace la liste par défaut. La query n'est pas comparée   |
+| `captureQuery` | `false`                                 | Garde la query string dans `path`                                                                                    |
+| `getUserId`    | absent                                  | `(request) => string \| undefined`, ajouté à l'événement `request`                                                   |
+| `getUser`      | absent                                  | `(request) => TrackeurUser \| null`, synchrone ou promesse. Reporté sur `onRequestError` si le `requestId` est connu |
 
 `/_next` ignore aussi `/_next/static/...`. `/health` n'ignore pas `/healthcheck`.
 

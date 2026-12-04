@@ -11,6 +11,7 @@ export type {
   SecurityEventData,
   SecuritySeverity,
   TrackeurAuthEvent,
+  TrackeurUser,
   TrackeurErrorEvent,
   TrackeurEvent,
   TrackeurEventBase,
@@ -20,7 +21,13 @@ export type {
   TrackeurResponseEvent,
   TrackeurSecurityEvent,
 } from './event.js';
-export type { Config, EnrichOptions, TrackeurErrorHandler } from './config.js';
+export type {
+  Config,
+  EnrichOptions,
+  TrackeurErrorHandler,
+  UserOptions,
+} from './config.js';
+export type { ScopeStorage, TrackeurScope } from './scope.js';
 export type { RedactOptions } from './redact.js';
 export type { Plugin, PluginContext } from './plugin.js';
 export type { Transport } from './transport.js';

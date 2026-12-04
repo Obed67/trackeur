@@ -29,7 +29,16 @@ Dans un autre terminal :
 (Invoke-WebRequest http://localhost:3000/health).Content
 ```
 
-`POST /login` renvoie 401 si le mot de passe n'est pas `secret`. Le corps passe par `redact` : `password` devient `[REDACTED]`. `GET /health` répond 200 et n'apparaît pas dans la console. `GET /boom` lève une erreur : `trackeurErrorHandler` la capture, puis la réponse est 500.
+`POST /login` renvoie 401 si le mot de passe n'est pas `secret`. Le corps passe par `redact` : `password` devient `[REDACTED]`. Avec le mot de passe `secret`, la route appelle `identify` et la réponse porte cet utilisateur. `GET /health` répond 200 et n'apparaît pas dans la console. `GET /boom` lève une erreur : `trackeurErrorHandler` la capture, puis la réponse est 500.
+
+## Utilisateur
+
+L'en-tête `x-user-id` remplit `getUser` sur chaque requête. Après une connexion réussie, `identify` remplace cet utilisateur pour la réponse et les erreurs suivantes.
+
+```powershell
+(Invoke-WebRequest http://localhost:3000/api/users -Headers @{ 'x-user-id' = 'ada' }).Content
+(Invoke-WebRequest http://localhost:3000/login -Method POST -ContentType 'application/json' -Headers @{ 'x-user-id' = 'ada' } -Body '{"email":"ada@example.com","password":"secret"}').Content
+```
 
 ## Géolocalisation
 

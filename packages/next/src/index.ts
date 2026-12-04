@@ -8,6 +8,7 @@ export {
   type TrackeurProxyHandler,
   type TrackeurRouteHandler,
 } from './http.js';
+export { identify } from './user.js';
 export {
   trackeurOnRequestError,
   type TrackeurOnRequestError,

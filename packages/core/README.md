@@ -13,6 +13,7 @@ Préversion `0.1.0-alpha.0`. Le paquet publie l'ESM, le CJS et les types.
 - [Installation](#installation)
 - [Utilisation](#utilisation)
 - [Exemples](#exemples)
+- [Identifier les utilisateurs](#identifier-les-utilisateurs)
 - [Configuration](#configuration)
 - [Contribution](#contribution)
 - [Licence](#licence)
@@ -130,6 +131,29 @@ const trackeur = createTrackeur({
 });
 ```
 
+## Identifier les utilisateurs
+
+`setUser` pose l'utilisateur du scope courant. `capture` et `captureError` le recopient sur l'événement. `setUser(null)` l'efface. `withScope` et `runWithScope` ouvrent un scope vide, puis restaurent le précédent. Le stockage par défaut est global, sans API Node : un adaptateur peut fournir `scopeStorage`.
+
+```ts
+trackeur.setUser({ id: 'ada', email: 'ada@example.com', role: 'admin' });
+trackeur.capture({ kind: 'request', data: { path: '/users' } });
+
+trackeur.withScope(() => {
+  trackeur.setUser({ id: 'grace' });
+  trackeur.captureError(new Error('boom'));
+});
+```
+
+`user.hashEmail` remplace `email` par un SHA-256 (Web Crypto) avant les plugins. `user.fields` est la liste blanche des champs gardés ; `id` reste toujours. Le masquage s'applique aussi à `user`, donc une clé `password` devient `[REDACTED]`.
+
+```ts
+const trackeur = createTrackeur({
+  transport: consoleTransport(),
+  user: { hashEmail: true, fields: ['email', 'role'] },
+});
+```
+
 ## Configuration
 
 `createTrackeur` accepte une `Config` entièrement optionnelle.
@@ -143,6 +167,8 @@ const trackeur = createTrackeur({
 | `redact`           | `enabled`, `keys` ajoutées aux clés par défaut, `replacement`           |
 | `captureUnhandled` | `false` par défaut                                                      |
 | `enrich`           | `enabled` vrai par défaut. `anonymizeIp` faux. Ajoute `client`          |
+| `user`             | `hashEmail` faux. `fields` absent : tous les champs. `id` est gardé     |
+| `scopeStorage`     | Stockage du scope. Défaut : un scope global, compatible edge            |
 
 `consoleTransport` :
 
@@ -161,8 +187,10 @@ Méthodes de l'instance :
 
 | Méthode                         | Rôle                                                                     |
 | ------------------------------- | ------------------------------------------------------------------------ |
-| `capture(input)`                | Envoie un événement sans attendre                                        |
-| `captureError(error, context?)` | Normalise une erreur puis l'envoie                                       |
+| `capture(input)`                | Envoie un événement sans attendre, avec l'utilisateur du scope           |
+| `captureError(error, context?)` | Normalise une erreur. `context.user` remplace celui du scope             |
+| `setUser(user)`                 | Pose ou efface (`null`) l'utilisateur du scope courant                   |
+| `withScope(fn)`                 | Exécute `fn` dans un scope vide. `runWithScope` fait la même chose       |
 | `flush()`                       | Attend les envois en cours                                               |
 | `shutdown()`                    | Ignore les captures suivantes, retire les écouteurs fatals, puis `flush` |
 

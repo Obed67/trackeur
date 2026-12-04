@@ -64,6 +64,15 @@ describe('trackeurErrorHandler', () => {
       captureError() {
         throw new Error('capture failed');
       },
+      setUser() {
+        return undefined;
+      },
+      withScope(fn) {
+        return fn();
+      },
+      runWithScope(fn) {
+        return fn();
+      },
       flush: () => Promise.resolve(),
       shutdown: () => Promise.resolve(),
     };

@@ -1,4 +1,5 @@
 import { createTrackeur, type Config, type Trackeur } from '@trackeur/core';
+import { createAsyncScopeStorage } from './scope.js';
 
 export type { Config, Trackeur };
 export {
@@ -12,7 +13,12 @@ export {
   type TrackeurMiddleware,
   type TrackeurMiddlewareOptions,
 } from './http.js';
+export { createAsyncScopeStorage } from './scope.js';
+export { identify } from './user.js';
 
 export function createNodeTrackeur(config: Config = {}): Trackeur {
-  return createTrackeur(config);
+  return createTrackeur({
+    ...config,
+    scopeStorage: config.scopeStorage ?? createAsyncScopeStorage(),
+  });
 }

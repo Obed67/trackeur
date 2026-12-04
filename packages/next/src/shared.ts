@@ -3,6 +3,7 @@ import type {
   ResponseEventData,
   Trackeur,
   TrackeurEventInput,
+  TrackeurUser,
 } from '@trackeur/core';
 
 export const REQUEST_ID_HEADER = 'x-request-id';
@@ -21,12 +22,18 @@ export interface TrackeurNextOptions<TRequest extends Request = Request> {
   readonly ignorePaths?: readonly (string | RegExp)[];
   readonly captureQuery?: boolean;
   readonly getUserId?: (request: TRequest) => string | undefined;
+  readonly getUser?: (
+    request: TRequest,
+  ) => TrackeurUser | null | Promise<TrackeurUser | null>;
 }
 
 export interface ResolvedNextOptions<TRequest extends Request> {
   readonly ignorePaths: readonly (string | RegExp)[];
   readonly captureQuery: boolean;
   readonly getUserId?: (request: TRequest) => string | undefined;
+  readonly getUser?: (
+    request: TRequest,
+  ) => TrackeurUser | null | Promise<TrackeurUser | null>;
 }
 
 export type HeaderRecord = Readonly<
@@ -40,6 +47,7 @@ export function resolveOptions<TRequest extends Request>(
     ignorePaths: options?.ignorePaths ?? DEFAULT_IGNORE_PATHS,
     captureQuery: options?.captureQuery ?? false,
     ...(options?.getUserId ? { getUserId: options.getUserId } : {}),
+    ...(options?.getUser ? { getUser: options.getUser } : {}),
   };
 }
 
@@ -58,14 +66,71 @@ export function safeCaptureError(
   trackeur: Trackeur,
   error: unknown,
   requestId: string | undefined,
+  user?: TrackeurUser | null,
 ): void {
   try {
-    trackeur.captureError(
-      error,
-      requestId !== undefined ? { requestId } : undefined,
-    );
+    trackeur.captureError(error, {
+      ...(requestId !== undefined ? { requestId } : {}),
+      ...(user ? { user } : {}),
+    });
   } catch {
     // La capture ne doit jamais remplacer l'erreur d'origine.
+  }
+}
+
+export function userField(
+  user: TrackeurUser | null,
+): { readonly user: TrackeurUser } | Record<string, never> {
+  return user === null ? {} : { user };
+}
+
+export function loadUser<TRequest extends Request>(
+  trackeur: Trackeur,
+  request: TRequest,
+  getUser: ResolvedNextOptions<TRequest>['getUser'],
+): TrackeurUser | null | Promise<TrackeurUser | null> {
+  if (!getUser) {
+    return null;
+  }
+
+  try {
+    const user = getUser(request);
+    if (isPromise(user)) {
+      return user.then(
+        (value) => value ?? null,
+        (error: unknown) => {
+          report(trackeur, error);
+          return null;
+        },
+      );
+    }
+    return user ?? null;
+  } catch (error) {
+    report(trackeur, error);
+    return null;
+  }
+}
+
+function isPromise<T>(value: T | Promise<T>): value is Promise<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'then' in value &&
+    typeof value.then === 'function'
+  );
+}
+
+function report(trackeur: Trackeur, error: unknown): void {
+  const onError = trackeur.config.onError;
+  if (!onError) {
+    console.warn(error);
+    return;
+  }
+
+  try {
+    onError(error);
+  } catch (notifyError) {
+    console.warn(notifyError);
   }
 }
 

@@ -1,10 +1,15 @@
 import { existsSync } from 'node:fs';
-import type { Server } from 'node:http';
+import type { IncomingMessage, Server } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { consoleTransport, createTrackeur, redact } from '@trackeur/core';
+import { consoleTransport, redact } from '@trackeur/core';
 import { geoipPlugin } from '@trackeur/geoip';
-import { trackeurErrorHandler, trackeurMiddleware } from '@trackeur/node';
+import {
+  createNodeTrackeur,
+  identify,
+  trackeurErrorHandler,
+  trackeurMiddleware,
+} from '@trackeur/node';
 import express, {
   type NextFunction,
   type Request,
@@ -19,7 +24,7 @@ const dataDir = path.resolve(
 const cityDbPath = path.join(dataDir, 'GeoLite2-City.mmdb');
 const asnDbPath = path.join(dataDir, 'GeoLite2-ASN.mmdb');
 
-const trackeur = createTrackeur({
+const trackeur = createNodeTrackeur({
   serviceName: 'example-express',
   transport: consoleTransport({ format: 'pretty' }),
   ...(existsSync(cityDbPath)
@@ -35,7 +40,15 @@ const trackeur = createTrackeur({
 });
 
 const app = express();
-app.use(trackeurMiddleware(trackeur, { trustProxy: false }));
+app.use(
+  trackeurMiddleware(trackeur, {
+    trustProxy: false,
+    getUser(req) {
+      const id = headerValue(req, 'x-user-id');
+      return id === undefined ? null : { id, email: `${id}@example.com` };
+    },
+  }),
+);
 app.use(express.json());
 
 app.get('/', (_req, res) => {
@@ -63,6 +76,11 @@ app.post('/login', (req, res) => {
     );
     return;
   }
+  identify(req, {
+    id: email.length > 0 ? email : 'user',
+    email,
+    role: 'member',
+  });
   res.status(200).json({ ok: true });
 });
 
@@ -97,6 +115,16 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
       },
     );
   });
+}
+
+function headerValue(req: IncomingMessage, name: string): string | undefined {
+  const raw = req.headers[name];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (value === undefined) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
 }
 
 function credentials(body: unknown): { email: string; password: string } {

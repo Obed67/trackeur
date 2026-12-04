@@ -1,5 +1,6 @@
 export { classifyIp, type IpClassification } from './classify-ip.js';
 export { createTrackeur, type Trackeur } from './create-trackeur.js';
+export { createGlobalScopeStorage, createScope } from './scope.js';
 export { enrichPlugin } from './enrich.js';
 export { parseUserAgent, type ParsedUserAgent } from './parse-user-agent.js';
 export {
@@ -30,8 +31,10 @@ export type {
   RequestEventData,
   ResponseEventData,
   SecurityEventData,
+  ScopeStorage,
   SecuritySeverity,
   TrackeurAuthEvent,
+  TrackeurScope,
   TrackeurErrorEvent,
   TrackeurErrorHandler,
   TrackeurEvent,
@@ -41,5 +44,7 @@ export type {
   TrackeurRequestEvent,
   TrackeurResponseEvent,
   TrackeurSecurityEvent,
+  TrackeurUser,
   Transport,
+  UserOptions,
 } from './types/index.js';

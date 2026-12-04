@@ -13,6 +13,7 @@ Préversion `0.1.0-alpha.0`. Express n'est pas une dépendance : le middleware `
 - [Installation](#installation)
 - [Utilisation](#utilisation)
 - [Exemples](#exemples)
+- [Identifier les utilisateurs](#identifier-les-utilisateurs)
 - [Configuration](#configuration)
 - [Contribution](#contribution)
 - [Licence](#licence)
@@ -115,6 +116,28 @@ Placez ce middleware après les routes, et avant celui qui envoie le corps d'err
 app.use(trackeurMiddleware(trackeur, { trustProxy: true }));
 ```
 
+## Identifier les utilisateurs
+
+`createNodeTrackeur` isole chaque requête avec `AsyncLocalStorage`. Deux requêtes simultanées ne partagent pas leur utilisateur. `getUser` est appelé à l'entrée. S'il lève, la requête continue et l'erreur passe par `onError`.
+
+`identify(req, user)` sert après l'authentification. La réponse et les erreurs suivantes portent ce nouvel utilisateur. `identify(req, null)` l'efface.
+
+```ts
+app.use(
+  trackeurMiddleware(trackeur, {
+    getUser(req) {
+      const id = req.headers['x-user-id'];
+      return typeof id === 'string' ? { id, email: `${id}@example.com` } : null;
+    },
+  }),
+);
+
+app.post('/login', (req, res) => {
+  identify(req, { id: 'ada', email: 'ada@example.com', role: 'member' });
+  res.status(200).json({ ok: true });
+});
+```
+
 ## Configuration
 
 Options de `trackeurMiddleware` et de `wrapHandler`. Toutes sont optionnelles.
@@ -125,6 +148,7 @@ Options de `trackeurMiddleware` et de `wrapHandler`. Toutes sont optionnelles.
 | `captureQuery` | `false`                       | Garde la query string dans `path`                                                                      |
 | `trustProxy`   | `false`                       | Lit les en-têtes de proxy décrits plus haut                                                            |
 | `getUserId`    | absent                        | `(req) => string \| undefined`, ajouté à l'événement `request`                                         |
+| `getUser`      | absent                        | `(req) => TrackeurUser \| null`, synchrone ou promesse. Posé sur chaque événement de la requête        |
 
 La configuration du cœur (`transport`, `plugins`, `redact`, `captureUnhandled`, `onError`) se passe à `createNodeTrackeur`. Elle est décrite dans le README de [`@trackeur/core`](https://github.com/Obed67/trackeur/blob/main/packages/core/README.md).
 

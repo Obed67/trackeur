@@ -3,10 +3,19 @@ export type TrackeurEventKind =
 
 export type SecuritySeverity = 'low' | 'medium' | 'high' | 'critical';
 
+export interface TrackeurUser {
+  readonly id: string;
+  readonly email?: string;
+  readonly username?: string;
+  readonly role?: string;
+  readonly [key: string]: unknown;
+}
+
 export interface TrackeurEventBase {
   readonly id: string;
   readonly timestamp: string;
   readonly kind: TrackeurEventKind;
+  readonly user?: TrackeurUser | null;
 }
 
 export type DeviceType = 'desktop' | 'mobile' | 'tablet' | 'bot' | 'unknown';
@@ -60,6 +69,7 @@ export interface ErrorCaptureContext {
   readonly requestId?: string;
   readonly userId?: string;
   readonly tags?: readonly string[];
+  readonly user?: TrackeurUser | null;
 }
 
 export interface ErrorEventData {

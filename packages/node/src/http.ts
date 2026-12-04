@@ -10,7 +10,9 @@ import type {
   ResponseEventData,
   Trackeur,
   TrackeurEventInput,
+  TrackeurUser,
 } from '@trackeur/core';
+import { bindRequest, requestUser, storeUser } from './user.js';
 
 const DEFAULT_IGNORE_PATHS: readonly (string | RegExp)[] = [
   '/health',
@@ -27,6 +29,9 @@ export interface TrackeurMiddlewareOptions<
   readonly captureQuery?: boolean;
   readonly trustProxy?: boolean;
   readonly getUserId?: (req: TReq) => string | undefined;
+  readonly getUser?: (
+    req: TReq,
+  ) => TrackeurUser | null | Promise<TrackeurUser | null>;
 }
 
 export type TrackeurMiddleware<TReq extends IncomingMessage = IncomingMessage> =
@@ -42,6 +47,9 @@ interface ResolvedOptions<TReq extends IncomingMessage> {
   readonly captureQuery: boolean;
   readonly trustProxy: boolean;
   readonly getUserId?: (req: TReq) => string | undefined;
+  readonly getUser?: (
+    req: TReq,
+  ) => TrackeurUser | null | Promise<TrackeurUser | null>;
 }
 
 export function trackeurMiddleware<
@@ -55,15 +63,38 @@ export function trackeurMiddleware<
     captureQuery: options.captureQuery ?? false,
     trustProxy: options.trustProxy ?? false,
     ...(options.getUserId ? { getUserId: options.getUserId } : {}),
+    ...(options.getUser ? { getUser: options.getUser } : {}),
   };
 
   return (req, res, next) => {
-    try {
-      instrument(trackeur, req, res, resolved);
-    } catch {
-      // La capture ne doit jamais interrompre la réponse.
+    trackeur.withScope(() => {
+      bindRequest(req, trackeur);
+      const pending = readUser(trackeur, req, resolved.getUser);
+      if (isPromise(pending)) {
+        pending.then(
+          (user) => {
+            enter(user);
+          },
+          (error: unknown) => {
+            report(trackeur, error);
+            enter(null);
+          },
+        );
+        return;
+      }
+      enter(pending);
+    });
+
+    function enter(user: TrackeurUser | null): void {
+      try {
+        storeUser(req, user);
+        trackeur.setUser(user);
+        instrument(trackeur, req, res, resolved);
+      } catch {
+        // La capture ne doit jamais interrompre la réponse.
+      }
+      next();
     }
-    next();
   };
 }
 
@@ -111,6 +142,7 @@ function instrument<TReq extends IncomingMessage>(
         requestId,
         aborted,
       ),
+      ...userField(requestUser(req)),
     });
   };
 
@@ -137,6 +169,7 @@ function instrument<TReq extends IncomingMessage>(
       readUserId(req, options.getUserId),
       requestId,
     ),
+    ...userField(requestUser(req)),
   });
 }
 
@@ -174,6 +207,58 @@ function responseData(
     ...(method !== undefined ? { method } : {}),
     ...(path !== undefined ? { path } : {}),
   };
+}
+
+function userField(
+  user: TrackeurUser | null,
+): { readonly user: TrackeurUser } | Record<string, never> {
+  return user === null ? {} : { user };
+}
+
+function readUser<TReq extends IncomingMessage>(
+  trackeur: Trackeur,
+  req: TReq,
+  getUser:
+    | ((req: TReq) => TrackeurUser | null | Promise<TrackeurUser | null>)
+    | undefined,
+): TrackeurUser | null | Promise<TrackeurUser | null> {
+  if (!getUser) {
+    return null;
+  }
+
+  try {
+    const user = getUser(req);
+    if (isPromise(user)) {
+      return user.then((value) => value ?? null);
+    }
+    return user ?? null;
+  } catch (error) {
+    report(trackeur, error);
+    return null;
+  }
+}
+
+function isPromise<T>(value: T | Promise<T>): value is Promise<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'then' in value &&
+    typeof value.then === 'function'
+  );
+}
+
+function report(trackeur: Trackeur, error: unknown): void {
+  const onError = trackeur.config.onError;
+  if (!onError) {
+    console.warn(error);
+    return;
+  }
+
+  try {
+    onError(error);
+  } catch (notifyError) {
+    console.warn(notifyError);
+  }
 }
 
 function safeCapture(trackeur: Trackeur, input: TrackeurEventInput): void {

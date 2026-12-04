@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Trackeur } from '@trackeur/core';
+import { requestUser } from './user.js';
 
 const REQUEST_ID_HEADER = 'x-request-id';
 
@@ -16,10 +17,11 @@ export function trackeurErrorHandler(
   return (err, req, _res, next) => {
     try {
       const requestId = headerValue(req.headers[REQUEST_ID_HEADER]);
-      trackeur.captureError(
-        err,
-        requestId !== undefined ? { requestId } : undefined,
-      );
+      const user = requestUser(req);
+      trackeur.captureError(err, {
+        ...(requestId !== undefined ? { requestId } : {}),
+        ...(user !== null ? { user } : {}),
+      });
     } catch {
       // La capture ne doit pas remplacer le gestionnaire Express.
     }

@@ -1,5 +1,6 @@
 import type { Trackeur } from '@trackeur/core';
 import { readRequestIdValue, safeCaptureError } from './shared.js';
+import { userForRequestId } from './user.js';
 
 export interface TrackeurRequestErrorRequest {
   readonly path: string;
@@ -28,6 +29,7 @@ export function trackeurOnRequestError(
   trackeur: Trackeur,
 ): TrackeurOnRequestError {
   return (error, request) => {
-    safeCaptureError(trackeur, error, readRequestIdValue(request.headers));
+    const requestId = readRequestIdValue(request.headers);
+    safeCaptureError(trackeur, error, requestId, userForRequestId(requestId));
   };
 }

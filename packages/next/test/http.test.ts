@@ -318,6 +318,15 @@ describe('withTrackeur', () => {
       captureError() {
         throw new Error('capture failed');
       },
+      setUser() {
+        return undefined;
+      },
+      withScope(fn) {
+        return fn();
+      },
+      runWithScope(fn) {
+        return fn();
+      },
       flush: () => broken.flush(),
       shutdown: () => broken.shutdown(),
     };
@@ -341,6 +350,15 @@ describe('withTrackeur', () => {
       },
       captureError() {
         throw new Error('capture failed');
+      },
+      setUser() {
+        return undefined;
+      },
+      withScope(fn) {
+        return fn();
+      },
+      runWithScope(fn) {
+        return fn();
       },
       flush: () => broken.flush(),
       shutdown: () => broken.shutdown(),
@@ -378,7 +396,7 @@ describe('trackeurProxy', () => {
   it('capture seulement la requête et ajoute x-request-id', async () => {
     const { trackeur, events } = memoryTrackeur();
     const proxy = trackeurProxy(trackeur);
-    const response = proxy(
+    const response = await proxy(
       incoming('/users', {
         'user-agent': 'trackeur-test',
         'x-forwarded-for': '203.0.113.8, 10.0.0.1',
@@ -411,7 +429,9 @@ describe('trackeurProxy', () => {
   it('propage le requestId entrant', async () => {
     const { trackeur, events } = memoryTrackeur();
     const proxy = trackeurProxy(trackeur);
-    const response = proxy(incoming('/users', { 'x-request-id': 'req-123' }));
+    const response = await proxy(
+      incoming('/users', { 'x-request-id': 'req-123' }),
+    );
     await trackeur.flush();
 
     expect(response.headers.get('x-request-id')).toBe('req-123');
@@ -424,8 +444,8 @@ describe('trackeurProxy', () => {
   it('ignore les chemins par défaut sans poser d’identifiant', async () => {
     const { trackeur, events } = memoryTrackeur();
     const proxy = trackeurProxy(trackeur);
-    const health = proxy(incoming('/health'));
-    const asset = proxy(incoming('/_next/static/chunk.js'));
+    const health = await proxy(incoming('/health'));
+    const asset = await proxy(incoming('/_next/static/chunk.js'));
     await trackeur.flush();
 
     expect(events).toHaveLength(0);
@@ -445,7 +465,7 @@ describe('trackeurProxy', () => {
     });
     const proxy = trackeurProxy(blocked);
     const startedAt = Date.now();
-    const response = proxy(incoming('/users'));
+    const response = await proxy(incoming('/users'));
     expect(response.headers.get('x-request-id')).toMatch(UUID);
     expect(Date.now() - startedAt).toBeLessThan(1000);
   });

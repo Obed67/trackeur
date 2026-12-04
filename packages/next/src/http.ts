@@ -1,7 +1,8 @@
-import type { Trackeur } from '@trackeur/core';
+import type { Trackeur, TrackeurUser } from '@trackeur/core';
 import {
   REQUEST_ID_HEADER,
   isIgnored,
+  loadUser,
   readRequestId,
   requestEventData,
   requestPath,
@@ -10,8 +11,11 @@ import {
   responseEventData,
   safeCapture,
   safeCaptureError,
+  userField,
+  type ResolvedNextOptions,
   type TrackeurNextOptions,
 } from './shared.js';
+import { requestUser, storeUser } from './user.js';
 
 const MIDDLEWARE_NEXT_HEADER = 'x-middleware-next';
 const MIDDLEWARE_OVERRIDE_HEADER = 'x-middleware-override-headers';
@@ -26,7 +30,7 @@ export type TrackeurRouteHandler<
 
 export type TrackeurProxyHandler<TRequest extends Request = Request> = (
   request: TRequest,
-) => Response;
+) => Response | Promise<Response>;
 
 export function withTrackeur<
   TRequest extends Request = Request,
@@ -47,14 +51,19 @@ export function withTrackeur<
     const requestId = readRequestId(request);
     const path = requestPath(request, resolved.captureQuery);
     const startedAt = performance.now();
+    const loaded = await loadUser(trackeur, request, resolved.getUser);
+    storeUser(request, loaded, requestId);
 
     safeCapture(trackeur, {
       kind: 'request',
       data: requestEventData(request, path, requestId, resolved.getUserId),
+      ...userField(loaded),
     });
 
     try {
       const response = await handler(request, context);
+      const user = requestUser(request);
+      storeUser(request, user, requestId);
       safeCapture(trackeur, {
         kind: 'response',
         data: responseEventData(
@@ -65,10 +74,13 @@ export function withTrackeur<
           requestId,
           request.signal.aborted,
         ),
+        ...userField(user),
       });
       return applyRequestId(response, requestId);
     } catch (error) {
-      safeCaptureError(trackeur, error, requestId);
+      const user = requestUser(request);
+      storeUser(request, user, requestId);
+      safeCaptureError(trackeur, error, requestId, user);
       throw error;
     }
   };
@@ -87,17 +99,44 @@ export function trackeurProxy<TRequest extends Request = Request>(
     }
 
     const requestId = readRequestId(request);
-    safeCapture(trackeur, {
-      kind: 'request',
-      data: requestEventData(
-        request,
-        requestPath(request, resolved.captureQuery),
-        requestId,
-        resolved.getUserId,
-      ),
-    });
-    return continueProxy(requestId);
+    const loaded = loadUser(trackeur, request, resolved.getUser);
+    if (isPromise(loaded)) {
+      return loaded.then((user) => {
+        return emitProxy(trackeur, request, resolved, requestId, user);
+      });
+    }
+    return emitProxy(trackeur, request, resolved, requestId, loaded);
   };
+}
+
+function emitProxy<TRequest extends Request>(
+  trackeur: Trackeur,
+  request: TRequest,
+  resolved: ResolvedNextOptions<TRequest>,
+  requestId: string,
+  user: TrackeurUser | null,
+): Response {
+  storeUser(request, user, requestId);
+  safeCapture(trackeur, {
+    kind: 'request',
+    data: requestEventData(
+      request,
+      requestPath(request, resolved.captureQuery),
+      requestId,
+      resolved.getUserId,
+    ),
+    ...userField(user),
+  });
+  return continueProxy(requestId);
+}
+
+function isPromise<T>(value: T | Promise<T>): value is Promise<T> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'then' in value &&
+    typeof value.then === 'function'
+  );
 }
 
 function applyRequestId(response: Response, requestId: string): Response {
