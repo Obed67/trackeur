@@ -82,7 +82,14 @@ const overview = reader.stats({
 reader.close();
 ```
 
-`timeline({ ip })` suit une adresse. `stats` compte les requêtes, les erreurs, et les réponses par statut sur la période.
+`timeline({ ip })` suit une adresse. `stats` compte les requêtes, les erreurs, et les réponses par statut sur la période. `query({ type: 'security' })` et `securityEvents` lisent les détections. `severity` est un paramètre préparé.
+
+```ts
+const attacks = reader.securityEvents({
+  severity: 'high',
+  from: '2026-12-01T00:00:00.000Z',
+});
+```
 
 ## Contribution
 

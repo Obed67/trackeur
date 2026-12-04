@@ -4,6 +4,7 @@ export {
   type SqlitePeriod,
   type SqliteQuery,
   type SqliteReader,
+  type SqliteSecurityQuery,
   type SqliteStats,
   type SqliteStatusCount,
   type SqliteTimelineScope,

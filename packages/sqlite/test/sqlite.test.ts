@@ -1,7 +1,11 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createTrackeur, type TrackeurEvent } from '@trackeur/core';
+import {
+  createTrackeur,
+  type SecuritySeverity,
+  type TrackeurEvent,
+} from '@trackeur/core';
 import Database from 'better-sqlite3';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSqliteReader, sqliteTransport } from '../src/index.js';
@@ -229,6 +233,49 @@ describe('sqliteTransport', () => {
   });
 });
 
+describe('securityEvents', () => {
+  it('filtre le type security, la période et la gravité', () => {
+    const file = tempFile();
+    const transport = sqliteTransport({
+      path: file,
+      batchSize: 10,
+      flushIntervalMs: 0,
+    });
+    closers.push(() => {
+      void transport.shutdown();
+    });
+    void transport.send(security('s-low', '2026-12-01T00:00:00.000Z', 'low'));
+    void transport.send(security('s-high', '2026-12-01T01:00:00.000Z', 'high'));
+    void transport.send(
+      security('s-later', '2026-12-02T00:00:00.000Z', 'high'),
+    );
+    void transport.send(event('auth-1', '2026-12-01T00:30:00.000Z', 'ada'));
+    void transport.flush();
+
+    const reader = createSqliteReader(file);
+    closers.push(() => reader.close());
+
+    expect(reader.query({ type: 'security' }).map((item) => item.id)).toEqual([
+      's-low',
+      's-high',
+      's-later',
+    ]);
+    expect(
+      reader
+        .securityEvents({
+          from: '2026-12-01T00:00:00.000Z',
+          to: '2026-12-01T23:00:00.000Z',
+          severity: 'high',
+        })
+        .map((item) => item.id),
+    ).toEqual(['s-high']);
+    expect(
+      reader.securityEvents({ severity: 'low' }).map((item) => item.id),
+    ).toEqual(['s-low']);
+    expect(reader.query({ type: 'security' })).toHaveLength(3);
+  });
+});
+
 function tempFile(): string {
   return path.join(
     mkdtempSync(path.join(tmpdir(), 'trackeur-sqlite-')),
@@ -271,6 +318,30 @@ function request(
         device: { type: 'mobile', os: 'Android', browser: 'Chrome' },
         geo: { countryCode: 'BJ', city: 'Cotonou' },
       },
+    },
+  };
+}
+
+function security(
+  id: string,
+  timestamp: string,
+  severity: SecuritySeverity,
+): TrackeurEvent {
+  return {
+    id,
+    timestamp,
+    kind: 'security',
+    user: { id: 'ada' },
+    data: {
+      attackType: 'bruteForce',
+      rule: 'bruteForce',
+      severity,
+      ip: '203.0.113.10',
+      userId: 'ada',
+      count: 8,
+      windowMs: 60_000,
+      routes: ['/login'],
+      eventIds: ['evt-1'],
     },
   };
 }

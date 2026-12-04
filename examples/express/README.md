@@ -62,3 +62,13 @@ pnpm --filter @trackeur/example-express timeline ada
 ```
 
 Arrêtez le serveur avec Ctrl+C : la file SQLite est vidée avant la fermeture.
+
+## Détection
+
+`detectionPlugin` est actif. Huit `401` sur `/login` depuis la même IP émettent `bruteForce`. Quatre `404` sur des chemins sensibles (`/.env`, `/wp-admin`, `/phpmyadmin`, …) émettent `routeScan`. Les deux événements partent dans la console et dans SQLite.
+
+Le serveur doit déjà tourner :
+
+```powershell
+pwsh ./examples/express/scripts/simulate-attack.ps1
+```

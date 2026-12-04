@@ -1,5 +1,14 @@
 export { classifyIp, type IpClassification } from './classify-ip.js';
 export { createTrackeur, type Trackeur } from './create-trackeur.js';
+export {
+  detectionPlugin,
+  type BruteForceOptions,
+  type DetectionOptions,
+  type DetectionPlugin,
+  type DetectionRule,
+  type DetectionRuleOptions,
+  type RouteScanOptions,
+} from './detection.js';
 export { createGlobalScopeStorage, createScope } from './scope.js';
 export { enrichPlugin } from './enrich.js';
 export { parseUserAgent, type ParsedUserAgent } from './parse-user-agent.js';

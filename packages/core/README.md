@@ -14,6 +14,7 @@ Préversion `0.1.0-alpha.0`. Le paquet publie l'ESM, le CJS et les types.
 - [Utilisation](#utilisation)
 - [Exemples](#exemples)
 - [Identifier les utilisateurs](#identifier-les-utilisateurs)
+- [Détection d'attaques](#détection-dattaques)
 - [Configuration](#configuration)
 - [Contribution](#contribution)
 - [Licence](#licence)
@@ -151,6 +152,56 @@ trackeur.withScope(() => {
 const trackeur = createTrackeur({
   transport: consoleTransport(),
   user: { hashEmail: true, fields: ['email', 'role'] },
+});
+```
+
+## Détection d'attaques
+
+`detectionPlugin` compte des événements en mémoire, par IP ou pour toute l'application, et émet un événement `security` quand un seuil est atteint. Cet événement suit le pipeline : plugins, masquage, transport. Une même règle et une même clé restent silencieuses pendant `cooldownMs`.
+
+La réponse porte le statut, la requête porte l'IP. Le plugin les relie par `requestId`. Les fenêtres sont des `Map` bornées par `maxKeys`. Un minuteur les nettoie ; sur Node il n'empêche pas le processus de s'arrêter.
+
+```ts
+import {
+  consoleTransport,
+  createTrackeur,
+  detectionPlugin,
+} from '@trackeur/core';
+
+const trackeur = createTrackeur({
+  transport: consoleTransport(),
+  plugins: [detectionPlugin()],
+});
+```
+
+| Règle          | Défaut                          | Gravité  | Clé                                    |
+| -------------- | ------------------------------- | -------- | -------------------------------------- |
+| `bruteForce`   | 8 réponses 401 en 60 s          | `high`   | IP, sur `/login`, `/auth`, `/signin`   |
+| `spike401_403` | 40 réponses 401 ou 403 en 60 s  | `medium` | toute l'application                    |
+| `spike500`     | 20 réponses 5xx en 60 s         | `high`   | toute l'application                    |
+| `routeScan`    | 4 chemins 404 distincts en 60 s | `high`   | IP, sur une liste de chemins sensibles |
+
+`bruteForce.patterns` remplace les motifs de login. `routeScan.paths` remplace les chemins sensibles (`/.env`, `/wp-admin`, `/phpmyadmin`, …). Chaque règle accepte `enabled`, `threshold`, `windowMs` et `severity`. `cooldownMs` vaut 5 minutes. `maxKeys` vaut 5000.
+
+L'événement `security` contient `rule`, `severity`, `ip`, `userId`, `count`, `windowMs`, `routes` et `eventIds`. `attackType` reprend le nom de la règle, pour la console.
+
+Règle personnelle : `match` décide si l'événement compte, `key` choisit le compteur. `null` ignore l'événement.
+
+```ts
+detectionPlugin({
+  rules: [
+    {
+      name: 'reset-storm',
+      severity: 'low',
+      threshold: 5,
+      windowMs: 120_000,
+      match: (event) =>
+        event.kind === 'auth' &&
+        event.data?.action === 'reset' &&
+        event.data.success === false,
+      key: (event) => event.user?.id ?? null,
+    },
+  ],
 });
 ```
 

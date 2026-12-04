@@ -1,4 +1,9 @@
-import type { TrackeurEvent, TrackeurEventKind } from '@trackeur/core';
+import type {
+  SecuritySeverity,
+  TrackeurEvent,
+  TrackeurEventKind,
+  TrackeurSecurityEvent,
+} from '@trackeur/core';
 import { openDatabase } from './database.js';
 import { fromData } from './map.js';
 
@@ -38,12 +43,21 @@ export interface SqliteIpTimelineScope {
   readonly ip: string;
 }
 
+export interface SqliteSecurityQuery {
+  readonly from?: string;
+  readonly to?: string;
+  readonly severity?: SecuritySeverity;
+}
+
 export interface SqliteReader {
   query(filter?: SqliteQuery): readonly TrackeurEvent[];
   timeline(
     scope: SqliteTimelineScope | SqliteIpTimelineScope,
   ): readonly TrackeurEvent[];
   stats(period?: SqlitePeriod): SqliteStats;
+  securityEvents(
+    filter?: SqliteSecurityQuery,
+  ): readonly TrackeurSecurityEvent[];
   close(): void;
 }
 
@@ -72,6 +86,15 @@ const BY_IP = `
   ORDER BY timestamp ASC, id ASC
 `;
 
+const SECURITY = `
+  SELECT data FROM events
+  WHERE type = 'security'
+    AND (? IS NULL OR timestamp >= ?)
+    AND (? IS NULL OR timestamp <= ?)
+    AND (? IS NULL OR json_extract(data, '$.data.severity') = ?)
+  ORDER BY timestamp ASC, id ASC
+`;
+
 const COUNT_TYPE = `
   SELECT COUNT(*) AS count FROM events
   WHERE type = ?
@@ -96,6 +119,7 @@ export function createSqliteReader(filePath: string): SqliteReader {
   const byIp = db.prepare(BY_IP);
   const countType = db.prepare(COUNT_TYPE);
   const countStatus = db.prepare(COUNT_STATUS);
+  const securityStatement = db.prepare(SECURITY);
 
   return {
     query(filter = {}) {
@@ -135,6 +159,19 @@ export function createSqliteReader(filePath: string): SqliteReader {
         errors: readCount(countType.get('error', from, from, to, to)),
         byStatus: readStatuses(countStatus.all(from, from, to, to)),
       };
+    },
+    securityEvents(filter = {}) {
+      const rows: unknown = securityStatement.all(
+        nullable(filter.from),
+        nullable(filter.from),
+        nullable(filter.to),
+        nullable(filter.to),
+        nullable(filter.severity),
+        nullable(filter.severity),
+      );
+      return eventsFrom(rows).filter(
+        (event): event is TrackeurSecurityEvent => event.kind === 'security',
+      );
     },
     close() {
       db.close();

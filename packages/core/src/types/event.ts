@@ -92,6 +92,12 @@ export interface SecurityEventData {
   readonly attackType?: string;
   readonly severity?: SecuritySeverity;
   readonly ip?: string;
+  readonly rule?: string;
+  readonly userId?: string;
+  readonly count?: number;
+  readonly windowMs?: number;
+  readonly routes?: readonly string[];
+  readonly eventIds?: readonly string[];
 }
 
 export interface TrackeurRequestEvent extends TrackeurEventBase {

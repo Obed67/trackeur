@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import type { IncomingMessage, Server } from 'node:http';
 import path from 'node:path';
 import type { TrackeurEvent, Transport } from '@trackeur/core';
-import { consoleTransport, redact } from '@trackeur/core';
+import { consoleTransport, detectionPlugin, redact } from '@trackeur/core';
 import { geoipPlugin } from '@trackeur/geoip';
 import {
   createNodeTrackeur,
@@ -27,16 +27,17 @@ const pretty = consoleTransport({ format: 'pretty' });
 const trackeur = createNodeTrackeur({
   serviceName: 'example-express',
   transport: fanOut(storage, pretty),
-  ...(existsSync(cityDbPath)
-    ? {
-        plugins: [
+  plugins: [
+    detectionPlugin(),
+    ...(existsSync(cityDbPath)
+      ? [
           geoipPlugin({
             cityDbPath,
             ...(existsSync(asnDbPath) ? { asnDbPath } : {}),
           }),
-        ],
-      }
-    : {}),
+        ]
+      : []),
+  ],
 });
 
 const app = express();
