@@ -50,3 +50,15 @@ pnpm --filter @trackeur/geoip exec trackeur-geoip-download --dir examples/expres
 ```
 
 Relancez ensuite l'exemple. This product includes GeoLite2 data created by MaxMind.
+
+## Stockage local
+
+Les événements partent aussi dans `examples/express/data/trackeur.db`. La console pretty reste affichée. Le fichier est ignoré par git.
+
+Après quelques requêtes, la timeline d'un utilisateur :
+
+```powershell
+pnpm --filter @trackeur/example-express timeline ada
+```
+
+Arrêtez le serveur avec Ctrl+C : la file SQLite est vidée avant la fermeture.

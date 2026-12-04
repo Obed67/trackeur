@@ -10,12 +10,14 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "timeline": "tsx src/timeline.ts"
   },
   "dependencies": {
     "@trackeur/core": "workspace:*",
     "@trackeur/geoip": "workspace:*",
     "@trackeur/node": "workspace:*",
+    "@trackeur/sqlite": "workspace:*",
     "express": "^5.1.0"
   },
   "devDependencies": {

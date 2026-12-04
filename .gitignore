@@ -10,3 +10,6 @@ coverage/
 *.log
 *.mmdb
 !packages/geoip/test/fixtures/*.mmdb
+examples/express/data/trackeur.db
+examples/express/data/trackeur.db-wal
+examples/express/data/trackeur.db-shm

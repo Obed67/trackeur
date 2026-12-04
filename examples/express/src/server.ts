@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import type { IncomingMessage, Server } from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import type { TrackeurEvent, Transport } from '@trackeur/core';
 import { consoleTransport, redact } from '@trackeur/core';
 import { geoipPlugin } from '@trackeur/geoip';
 import {
@@ -10,23 +10,23 @@ import {
   trackeurErrorHandler,
   trackeurMiddleware,
 } from '@trackeur/node';
+import { sqliteTransport, type SqliteTransport } from '@trackeur/sqlite';
 import express, {
   type NextFunction,
   type Request,
   type Response,
 } from 'express';
+import { dataDir, databasePath } from './database-path.js';
 
 const EXPECTED_PASSWORD = 'secret';
-const dataDir = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../data',
-);
 const cityDbPath = path.join(dataDir, 'GeoLite2-City.mmdb');
 const asnDbPath = path.join(dataDir, 'GeoLite2-ASN.mmdb');
+const storage = sqliteTransport({ path: databasePath });
+const pretty = consoleTransport({ format: 'pretty' });
 
 const trackeur = createNodeTrackeur({
   serviceName: 'example-express',
-  transport: consoleTransport({ format: 'pretty' }),
+  transport: fanOut(storage, pretty),
   ...(existsSync(cityDbPath)
     ? {
         plugins: [
@@ -157,11 +157,26 @@ async function shutdown(httpServer: Server): Promise<void> {
     return;
   }
   stopping = true;
-  await trackeur.shutdown();
-  if (!httpServer.listening) {
-    return;
+  if (httpServer.listening) {
+    await closeServer(httpServer);
   }
-  await new Promise<void>((resolve, reject) => {
+  await storage.shutdown();
+  await trackeur.shutdown();
+}
+
+function fanOut(local: SqliteTransport, consoleOut: Transport): Transport {
+  return {
+    name: 'sqlite+console',
+    send(event: TrackeurEvent) {
+      const stored = local.send(event);
+      consoleOut.send(event);
+      return stored;
+    },
+  };
+}
+
+function closeServer(httpServer: Server): Promise<void> {
+  return new Promise((resolve, reject) => {
     httpServer.close((error) => {
       if (error) {
         reject(error);
