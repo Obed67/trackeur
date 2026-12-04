@@ -8,6 +8,8 @@ export interface PluginContext {
 
 export interface Plugin {
   readonly name: string;
+  /** `after-enrich` s'exécute une fois `client` posé. Les autres plugins passent avant. */
+  readonly stage?: 'after-enrich';
   setup?(context: PluginContext): void | Promise<void>;
   beforeSend?(
     event: TrackeurEvent,

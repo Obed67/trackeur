@@ -46,13 +46,14 @@ await trackeur.flush();
 await trackeur.shutdown();
 ```
 
-Chaque événement reçoit un `id` (UUID) et un `timestamp` ISO. L'ordre du pipeline est : plugins `beforeSend`, masquage, puis `transport.send`.
+Chaque événement reçoit un `id` (UUID) et un `timestamp` ISO. L'ordre du pipeline est : plugins `beforeSend`, enrichissement, plugins `after-enrich`, masquage, puis `transport.send`.
 
-Sortie pretty, sur une ligne. Si l'événement porte un appareil, il est ajouté à la fin :
+Sortie pretty, sur une ligne. L'appareil, puis le pays et la ville, s'ajoutent quand ils sont connus :
 
 ```text
 14:23:32 request GET /users
 14:23:32 request GET /users mobile Android Chrome
+14:23:32 request GET /users mobile Android Chrome BJ Cotonou
 ```
 
 Les couleurs sont coupées hors TTY, ou quand `NO_COLOR` est défini.
@@ -84,7 +85,7 @@ trackeur.captureError(new Error('boom'), {
 
 ### IP et appareil
 
-`enrich` est actif sans configuration. Sur un événement `request` qui a une `ip` ou un `userAgent`, il ajoute `client` : version d'IP, adresse privée, appareil (`desktop`, `mobile`, `tablet`, `bot`, `unknown`), système, navigateur et `isBot`. L'IP d'origine reste en clair. `anonymizeIp` met le dernier octet IPv4 à 0, ou tronque l'IPv6 en /48, dans `client.ipAnonymized`. `client.geo` (`country`, `countryCode`, `city`, `asn`) est prévu pour GeoLite2 et reste vide.
+`enrich` est actif sans configuration. Sur un événement `request` qui a une `ip` ou un `userAgent`, il ajoute `client` : version d'IP, adresse privée, appareil (`desktop`, `mobile`, `tablet`, `bot`, `unknown`), système, navigateur et `isBot`. L'IP d'origine reste en clair. `anonymizeIp` met le dernier octet IPv4 à 0, ou tronque l'IPv6 en /48, dans `client.ipAnonymized`. `client.geo` (`country`, `countryCode`, `city`, `asn`) est rempli par [`@trackeur/geoip`](https://github.com/Obed67/trackeur/blob/main/packages/geoip/README.md), pas par le cœur. Le format pretty ajoute le code pays et la ville, par exemple `BJ Cotonou`.
 
 `::ffff:203.0.113.8` est lu comme l'IPv4 `203.0.113.8`. Les plages privées couvrent RFC 1918, loopback, link-local et le CGNAT `100.64.0.0/10`, plus `fc00::/7` et `fe80::/10`.
 
@@ -99,7 +100,7 @@ const trackeur = createTrackeur({
 
 ### Plugin
 
-`beforeSend` peut modifier l'événement. `null` l'abandonne. `setup` est appelé une fois.
+`beforeSend` peut modifier l'événement. `null` l'abandonne. `setup` est appelé une fois. Les plugins passent avant `enrich`, sauf `stage: 'after-enrich'`, qui voit déjà `client`.
 
 ```ts
 const trackeur = createTrackeur({

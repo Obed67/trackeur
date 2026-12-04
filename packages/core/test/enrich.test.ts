@@ -566,4 +566,58 @@ describe('enrichPlugin', () => {
       },
     });
   });
+
+  it('conserve geo et laisse les plugins after-enrich voir isPrivate', async () => {
+    const { transport, events } = memory();
+    let seenPrivate: boolean | undefined;
+    const trackeur = createTrackeur({
+      transport,
+      plugins: [
+        {
+          name: 'preset-geo',
+          beforeSend(event) {
+            if (event.kind !== 'request') {
+              return event;
+            }
+            return {
+              ...event,
+              data: {
+                ...event.data,
+                client: {
+                  device: { type: 'unknown' },
+                  isBot: false,
+                  geo: { countryCode: 'BJ', city: 'Cotonou' },
+                },
+              },
+            };
+          },
+        },
+        {
+          name: 'geoip',
+          stage: 'after-enrich',
+          beforeSend(event) {
+            if (event.kind === 'request') {
+              seenPrivate = event.data?.client?.isPrivate;
+            }
+            return event;
+          },
+        },
+      ],
+    });
+
+    trackeur.capture({
+      kind: 'request',
+      data: { ip: '10.1.2.3', userAgent: 'curl/8.4.0' },
+    });
+    await trackeur.flush();
+
+    expect(seenPrivate).toBe(true);
+    expect(events[0]?.data).toMatchObject({
+      client: {
+        isPrivate: true,
+        isBot: true,
+        geo: { countryCode: 'BJ', city: 'Cotonou' },
+      },
+    });
+  });
 });

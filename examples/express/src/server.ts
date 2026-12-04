@@ -1,17 +1,37 @@
+import { existsSync } from 'node:fs';
 import type { Server } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { consoleTransport, createTrackeur, redact } from '@trackeur/core';
+import { geoipPlugin } from '@trackeur/geoip';
 import { trackeurErrorHandler, trackeurMiddleware } from '@trackeur/node';
 import express, {
   type NextFunction,
   type Request,
   type Response,
 } from 'express';
-import { consoleTransport, createTrackeur, redact } from '@trackeur/core';
 
 const EXPECTED_PASSWORD = 'secret';
+const dataDir = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../data',
+);
+const cityDbPath = path.join(dataDir, 'GeoLite2-City.mmdb');
+const asnDbPath = path.join(dataDir, 'GeoLite2-ASN.mmdb');
 
 const trackeur = createTrackeur({
   serviceName: 'example-express',
   transport: consoleTransport({ format: 'pretty' }),
+  ...(existsSync(cityDbPath)
+    ? {
+        plugins: [
+          geoipPlugin({
+            cityDbPath,
+            ...(existsSync(asnDbPath) ? { asnDbPath } : {}),
+          }),
+        ],
+      }
+    : {}),
 });
 
 const app = express();

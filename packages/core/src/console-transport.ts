@@ -152,6 +152,7 @@ function formatDetails(event: TrackeurEvent): string {
         clean(event.data?.method),
         clean(event.data?.path),
         formatDevice(event.data?.client),
+        formatPlace(event.data?.client),
       );
     case 'response':
       return join(
@@ -179,6 +180,14 @@ function formatDetails(event: TrackeurEvent): string {
         clean(event.data?.ip),
       );
   }
+}
+
+function formatPlace(client: ClientInfo | undefined): string | undefined {
+  const summary = join(
+    clean(client?.geo?.countryCode),
+    clean(client?.geo?.city),
+  );
+  return summary === '' ? undefined : summary;
 }
 
 function formatDevice(client: ClientInfo | undefined): string | undefined {

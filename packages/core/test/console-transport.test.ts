@@ -191,6 +191,28 @@ describe('consoleTransport', () => {
     ]);
   });
 
+  it('affiche le pays et la ville sur une requête', () => {
+    const { output, lines } = capture();
+    const event = request();
+    if (event.kind !== 'request') {
+      throw new Error('expected a request');
+    }
+
+    consoleTransport({ output }).send({
+      ...event,
+      data: {
+        ...event.data,
+        client: {
+          isBot: false,
+          device: { type: 'unknown' },
+          geo: { countryCode: 'BJ', city: 'Cotonou' },
+        },
+      },
+    });
+
+    expect(lines.log).toEqual([`${TIME} request GET /api/users BJ Cotonou`]);
+  });
+
   it('affiche une réponse en pretty', () => {
     const { output, lines } = capture();
 

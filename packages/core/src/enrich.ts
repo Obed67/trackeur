@@ -41,6 +41,7 @@ function enrichRequest(
       ? { isBot: false, device: UNKNOWN_DEVICE }
       : parseUserAgent(userAgent);
   const address = ip === undefined ? undefined : classifyIp(ip);
+  const geo = event.data?.client?.geo;
   const client: ClientInfo = {
     ...(address !== undefined ? { ipVersion: address.version } : {}),
     ...(address !== undefined ? { isPrivate: address.isPrivate } : {}),
@@ -49,6 +50,7 @@ function enrichRequest(
       : {}),
     device: parsed.device,
     isBot: parsed.isBot,
+    ...(geo !== undefined ? { geo } : {}),
   };
 
   return {

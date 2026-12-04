@@ -19,7 +19,7 @@ export interface ClientDevice {
   readonly browserVersion?: string;
 }
 
-/** Réservé à une base GeoLite2. Le plugin d'enrichissement ne le remplit pas. */
+/** Rempli par `@trackeur/geoip` à partir d'une base GeoLite2 locale. */
 export interface ClientGeo {
   readonly country?: string;
   readonly countryCode?: string;

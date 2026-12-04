@@ -7,11 +7,12 @@ ne sont pas encore implémentés.
 
 ## Paquets
 
-| Dossier         | Nom npm          | Rôle                                                             |
-| --------------- | ---------------- | ---------------------------------------------------------------- |
-| `packages/core` | `@trackeur/core` | Cœur agnostique, sans framework                                  |
-| `packages/node` | `@trackeur/node` | Adaptateur Node.js (`http` natif et Express)                     |
-| `packages/next` | `@trackeur/next` | Adaptateur Next.js (`proxy.ts`, route handlers, instrumentation) |
+| Dossier          | Nom npm           | Rôle                                                             |
+| ---------------- | ----------------- | ---------------------------------------------------------------- |
+| `packages/core`  | `@trackeur/core`  | Cœur agnostique, sans framework                                  |
+| `packages/node`  | `@trackeur/node`  | Adaptateur Node.js (`http` natif et Express)                     |
+| `packages/next`  | `@trackeur/next`  | Adaptateur Next.js (`proxy.ts`, route handlers, instrumentation) |
+| `packages/geoip` | `@trackeur/geoip` | Lecture GeoLite2 locale (`client.geo`)                           |
 
 Chaque paquet publie de l'ESM, du CJS et les types via le champ `exports`.
 

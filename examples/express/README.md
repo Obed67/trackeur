@@ -30,3 +30,14 @@ Dans un autre terminal :
 ```
 
 `POST /login` renvoie 401 si le mot de passe n'est pas `secret`. Le corps passe par `redact` : `password` devient `[REDACTED]`. `GET /health` répond 200 et n'apparaît pas dans la console. `GET /boom` lève une erreur : `trackeurErrorHandler` la capture, puis la réponse est 500.
+
+## Géolocalisation
+
+Sans base, l'exemple démarre quand même et laisse `client.geo` vide. Pour remplir le pays, la ville et l'ASN, placez les fichiers GeoLite2 dans `examples/express/data` :
+
+```powershell
+$env:MAXMIND_LICENSE_KEY = 'votre_cle'
+pnpm --filter @trackeur/geoip exec trackeur-geoip-download --dir examples/express/data
+```
+
+Relancez ensuite l'exemple. This product includes GeoLite2 data created by MaxMind.

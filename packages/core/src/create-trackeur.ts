@@ -211,15 +211,18 @@ export function createTrackeur(config: Config = {}): Trackeur {
 
 function resolvePlugins(config: Config): readonly Plugin[] {
   const custom = config.plugins ?? [];
+  const before = custom.filter((plugin) => plugin.stage !== 'after-enrich');
+  const after = custom.filter((plugin) => plugin.stage === 'after-enrich');
   if (config.enrich?.enabled === false) {
-    return custom;
+    return [...before, ...after];
   }
 
   return [
-    ...custom,
+    ...before,
     enrichPlugin({
       ...(config.enrich?.anonymizeIp === true ? { anonymizeIp: true } : {}),
     }),
+    ...after,
   ];
 }
 
