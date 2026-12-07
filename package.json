@@ -17,7 +17,7 @@
     "changeset": "changeset"
   },
   "devDependencies": {
-    "@changesets/cli": "^2.31.1",
+    "@changesets/cli": "^3.1.0",
     "@eslint/js": "^9.39.5",
     "@types/node": "catalog:",
     "eslint": "^9.39.5",
